@@ -92,6 +92,7 @@ def snapshot(db):
         raise HTTPException(503, "Waiting for a committed batch")
     run = db.execute("select * from runs order by first_offset desc limit 1").fetchone()
     return dict(
+        in_flight=bool(db.execute("select 1 from outbox limit 1").fetchone()),
         worker=bool(
             db.execute("select 1 from heartbeat where pulse>unixepoch()-30").fetchone()
         ),

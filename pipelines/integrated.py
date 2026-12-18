@@ -4,7 +4,9 @@ import argparse
 import hashlib
 import json
 import os
+import signal
 import tempfile
+import threading
 import time
 from contextlib import closing
 from itertools import groupby
@@ -114,7 +116,7 @@ def commit(db, processed, received, start, retention=2880):
                 round((time.perf_counter() - start) * 1000),
             ),
         )
-        db.execute("update checkpoint set profile=?",(s["profile"],))
+        db.execute("update checkpoint set profile=?", (s["profile"],))
         db.execute("delete from outbox")
         expire(db, retention)
         result = reconcile(db)
@@ -192,27 +194,37 @@ def main():
     p.add_argument("--ticks", type=int, default=120)
     p.add_argument("--follow", action="store_true")
     a = p.parse_args()
+    retention = int(os.getenv("TRANSIT_RETENTION_TICKS", "2880"))
+    if not 120 <= retention <= 172800:
+        p.error("retention must be 120..172800 ticks")
+    stop = threading.Event()
+    if a.follow:
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: stop.set())
     with closing(open_store(a.db)) as db:
-        while True:
-            if a.follow:
-                with db: db.execute("insert or replace into heartbeat values(1,unixepoch())")
-            s = state(db)
-            if not a.follow or s["speed"]:
-                n = a.ticks if s["tick"] < 0 or not a.follow else s["speed"]
-                print(
-                    json.dumps(
-                        cycle(
-                            db,
-                            a.db,
-                            n,
-                            int(os.getenv("TRANSIT_RETENTION_TICKS", "2880")),
+        try:
+            while not stop.is_set():
+                if a.follow:
+                    with db:
+                        db.execute(
+                            "insert or replace into heartbeat values(1,unixepoch())"
                         )
-                    ),
-                    flush=True,
-                )
-            if not a.follow:
-                break
-            time.sleep(1)
+                s = state(db)
+                # Always finish an interrupted batch, even if a pause was queued.
+                if (
+                    not a.follow
+                    or s["speed"]
+                    or db.execute("select 1 from outbox limit 1").fetchone()
+                ):
+                    n = a.ticks if s["tick"] < 0 or not a.follow else s["speed"] or 1
+                    print(json.dumps(cycle(db, a.db, n, retention)), flush=True)
+                if not a.follow:
+                    break
+                stop.wait(1)
+        finally:
+            if a.follow:
+                with db:
+                    db.execute("delete from heartbeat where id=1")
 
 
 if __name__ == "__main__":
