@@ -42,6 +42,7 @@ export type Incident = {
 };
 export type Data = {
   worker: boolean;
+  in_flight: boolean;
   mode: string;
   run: null | {
     first_offset: number;
@@ -110,6 +111,8 @@ export type Data = {
 };
 export type Report = {
   review: Review;
+  tick: number;
+  incident: number | null;
   timeline: { tick: number; runtime: number; delay: number; lag: number }[];
   answer: string;
   mode: string;
@@ -131,7 +134,15 @@ export const timestamp = (d: Data, t: number) => clock(d.base + t * 30);
 export type Review = {
   observations: Record<string, string>;
   verified: string[];
-  hypotheses: { id: string; label: string; refs: string[]; check: string }[];
+  hypotheses: {
+    id: string;
+    label: string;
+    refs: string[];
+    check: string;
+    counter: string[];
+    confidence: string;
+    uncertainty: string;
+  }[];
   abstain: boolean;
   reason: string | null;
   recommendation: string;

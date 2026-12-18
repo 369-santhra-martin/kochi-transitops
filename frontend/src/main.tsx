@@ -605,7 +605,49 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
   const [input, write] = useState("");
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
+  const [past, setPast] = useState<
+    { id: number; incident: number | null; tick: number; mode: string }[]
+  >([]);
+  const [view, setView] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  async function listReports() {
+    try {
+      setPast(await api("investigations"));
+    } catch (e) {
+      fail(String(e));
+    }
+  }
+  async function recall(id: number) {
+    if (!id) {
+      setView(null);
+      return;
+    }
+    wait(true);
+    fail("");
+    try {
+      const r: Report = await api("investigations/" + id);
+      update((prev) => [
+        ...prev,
+        {
+          q:
+            "Saved report #" +
+            id +
+            " · " +
+            (r.incident ? "INC-" + r.incident : "Network") +
+            " · " +
+            timestamp(d, r.tick) +
+            " IST",
+          r,
+        },
+      ]);
+      setView(id);
+    } catch (e) {
+      fail(String(e));
+    } finally {
+      wait(false);
+    }
+  }
   async function send(q: string) {
     if (busy || !q.trim()) return;
     wait(true);
@@ -617,6 +659,8 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
       });
       update((prev) => [...prev, { q, r }]);
       write("");
+      setView(null);
+      await listReports();
     } catch (e) {
       fail(String(e));
     } finally {
@@ -625,9 +669,17 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
   }
   useEffect(() => {
     if (incident) send("Investigate " + incident.title);
+    else listReports();
   }, []);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    const last = thread.current?.querySelector<HTMLElement>(
+      "article:last-of-type",
+    );
+    if (last && thread.current)
+      thread.current.scrollTop +=
+        last.getBoundingClientRect().top -
+        thread.current.getBoundingClientRect().top -
+        12;
   }, [history]);
   return (
     <section className="panel chat">
@@ -638,11 +690,29 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
             ? "INC-" + incident.id + " · " + incident.title
             : "Network investigation"}
         </h2>
-        <small>
-          {d.assistant === "gemini" ? "Gemini · ADK" : "Offline · Rule-based"}
-        </small>
+        <div className="choices">
+          <select
+            disabled={!past.length || busy}
+            aria-label="Investigation history"
+            value={view ?? ""}
+            onChange={(e) => recall(+e.target.value)}
+          >
+            <option value="">Investigation history</option>
+            {past.map((item) => (
+              <option key={item.id} value={item.id}>
+                #{item.id} ·{" "}
+                {item.incident ? "INC-" + item.incident : "Network"} ·{" "}
+                {timestamp(d, item.tick)} IST
+              </option>
+            ))}
+          </select>
+          <small>
+            {d.assistant === "gemini" ? "Gemini · ADK" : "Offline · Rule-based"}
+          </small>
+        </div>
       </header>
       <div
+        ref={thread}
         className="thread"
         tabIndex={0}
         role="region"
@@ -680,7 +750,7 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
               {r.trace.map((t, j) => (
                 <details key={j}>
                   <summary>{t.tool}</summary>
-                  <pre>{JSON.stringify(t.result, null, 2)}</pre>
+                  <pre tabIndex={0}>{JSON.stringify(t.result, null, 2)}</pre>
                 </details>
               ))}
             </details>
@@ -732,6 +802,7 @@ function App() {
   const [page, setPage] = useState<Page>("Overview");
   const [incident, select] = useState<Incident>();
   const [error, fail] = useState("");
+  const [actionError, showError] = useState("");
   const [modal, confirm] = useState<{ incident?: number; offset?: number }>();
   const [open, toggle] = useState(false);
   const [busy, wait] = useState(false);
@@ -754,7 +825,10 @@ function App() {
   };
   async function request(path = "state", body?: object) {
     const n = ++version.current;
-    if (body) wait(true);
+    if (body) {
+      wait(true);
+      showError("");
+    }
     try {
       const data = await api(path, body);
       if (n === version.current) {
@@ -762,22 +836,56 @@ function App() {
         fail("");
       }
     } catch (e) {
-      if (n === version.current) fail(String(e));
+      if (n === version.current) (body ? showError : fail)(String(e));
     } finally {
       if (body) wait(false);
     }
   }
   useEffect(() => {
     if (busy) return;
-    request();
-    const id = setInterval(() => request(), 1500);
-    return () => clearInterval(id);
+    let stopped = false;
+    let id = 0;
+    async function poll() {
+      await request();
+      if (!stopped) id = window.setTimeout(poll, 1500);
+    }
+    poll();
+    return () => {
+      stopped = true;
+      window.clearTimeout(id);
+    };
   }, [busy]);
   if (!d)
-    return (
-      <div className="loading">{error || "Connecting to the simulation…"}</div>
+    return error ? (
+      <div className="empty error" role="alert">
+        <TriangleAlert />
+        <h2>Connection interrupted</h2>
+        <p>{error}</p>Retrying automatically…
+        <button onClick={() => request()}>Retry now</button>
+      </div>
+    ) : (
+      <div role="status" className="loading">
+        Connecting to the simulation…
+      </div>
     );
   const { state: s, evaluation: v } = d;
+  const idle = d.mode === "integrated" && !d.worker;
+  const playback = idle
+    ? d.in_flight
+      ? "Batch pending"
+      : "Worker idle"
+    : !s.speed && d.in_flight
+      ? "Pausing…"
+      : s.speed
+        ? "Running · " + s.speed + "×"
+        : "Paused";
+  const action = idle
+    ? s.speed
+      ? "Queue pause for next worker start"
+      : "Queue playback for next worker start"
+    : s.speed
+      ? "Pause simulation"
+      : "Resume simulation";
   const control = (speed: number, profile = s.profile) =>
     request("control", { speed, profile });
   const count = d.incidents.filter((i) => i.status !== "closed").length;
@@ -839,13 +947,9 @@ function App() {
             <ChevronsUpDown />
           </button>
           <small>{profiles[s.profile]}</small>
-          <div className="ok">
+          <div className={idle ? "warn" : "ok"}>
             <i />
-            {d.mode === "integrated" && !d.worker
-              ? "Worker idle"
-              : s.speed
-                ? "Running · " + s.speed + "×"
-                : "Paused"}
+            {playback}
           </div>
         </div>
       </aside>
@@ -878,14 +982,22 @@ function App() {
               <i />
               Synthetic data
             </span>
+            {d.mode === "integrated" && (
+              <span
+                className={idle ? "worker warn" : "worker ok"}
+                role="status"
+              >
+                {idle && !s.speed ? "Pause queued" : playback}
+              </span>
+            )}
             <strong>
               {timestamp(d, s.tick)} <small>IST</small>
             </strong>
             <button
               className="icon"
               disabled={busy}
-              title={s.speed ? "Pause simulation" : "Resume simulation"}
-              aria-label={s.speed ? "Pause simulation" : "Resume simulation"}
+              title={action}
+              aria-label={action}
               onClick={() => control(s.speed ? 0 : 1)}
             >
               {s.speed ? <Pause /> : <Play />}
@@ -893,6 +1005,12 @@ function App() {
           </div>
         </div>
         {error && <p role="alert">{error}</p>}
+        {actionError && (
+          <div className="action-error" role="alert">
+            {actionError}
+            <button onClick={() => showError("")}>Dismiss</button>
+          </div>
+        )}
         {page === "Overview" && (
           <>
             <Stats d={d} />
@@ -983,10 +1101,10 @@ function App() {
                   <button onClick={() => control(0)}>Pause to review</button>
                 ) : (
                   <button
-                    disabled={!d.pending}
+                    disabled={!d.pending || d.in_flight}
                     onClick={() => confirm({ offset: s.offset })}
                   >
-                    Review recovery
+                    {d.in_flight ? "Awaiting batch commit" : "Review recovery"}
                   </button>
                 )}
               </section>

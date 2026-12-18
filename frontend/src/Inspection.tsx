@@ -163,16 +163,33 @@ export function Evidence({ r, d }: { r: Report; d: Data }) {
           {!Object.keys(v.observations).length && <p>No verified anomaly.</p>}
         </section>
         <section>
-          <b>Possible explanations</b>
+          <b>Competing explanations</b>
           {v.hypotheses.map((h) => (
-            <p key={h.id}>
-              {h.label} <small>· {h.refs.length} observations</small>
-            </p>
+            <details key={h.id} className="hypothesis">
+              <summary>
+                {h.label}
+                <small>{h.confidence} confidence</small>
+              </summary>
+              <b>Supporting evidence</b>
+              {h.refs.map((k) => (
+                <p key={k}>{v.observations[k]}</p>
+              ))}
+              <b>Counterevidence</b>
+              <p>
+                {h.counter.join(" ") ||
+                  "No conflicting measurement in this sample."}
+              </p>
+              <b>Uncertainty</b>
+              <p>{h.uncertainty}</p>
+              <b>Check</b>
+              <p>{h.check}</p>
+            </details>
           ))}
           {!v.hypotheses.length && <p>No supported explanation.</p>}
         </section>
       </div>
       <p className={v.abstain ? "warn" : "ok"}>
+        {v.abstain ? "Attribution withheld · " : ""}
         {v.reason || "Root cause unconfirmed."}
       </p>
       <p>
