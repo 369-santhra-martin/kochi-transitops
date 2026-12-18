@@ -91,6 +91,12 @@ def snapshot(db):
     if not series:
         raise HTTPException(503, "Waiting for a committed batch")
     run = db.execute("select * from runs order by first_offset desc limit 1").fetchone()
+    balance = reconcile(db)
+    source = (
+        "serving"
+        if not balance["invalid_spark"]
+        else """(select start,route,events verified_events,delay_sum verified_delay,lag_sum verified_lag,NULL p95_delay,NULL occupancy,'SQL' engine from gold)"""
+    )
     return dict(
         in_flight=bool(db.execute("select 1 from outbox limit 1").fetchone()),
         worker=bool(
@@ -98,8 +104,10 @@ def snapshot(db):
         ),
         mode=db.execute("select mode from runtime").fetchone()[0],
         run=dict(run) if run else None,
-        balance=reconcile(db),
-        spark_windows=db.execute("select count(*) from spark_gold").fetchone()[0],
+        balance=balance,
+        spark_windows=0
+        if balance["invalid_spark"]
+        else db.execute("select count(*) from spark_gold").fetchone()[0],
         state=s,
         base=BASE,
         profiles=PROFILES,
@@ -117,10 +125,10 @@ def snapshot(db):
         gold=db.execute("select sum(events) from gold").fetchone()[0],
         windows=[
             dict(r)
-            for r in db.execute("""select start,route,verified_events events,verified_delay delay_sum,
+            for r in db.execute(f"""select start,route,verified_events events,verified_delay delay_sum,
                 verified_lag lag_sum,p95_delay,occupancy,engine,
-                round(1.0*verified_lag/verified_events - lag(1.0*verified_lag/verified_events) over(partition by route order by start),2) lag_change
-                from serving order by start desc,route limit 60""")
+                round(1.0*verified_lag/verified_events - lag(1.0*verified_lag/verified_events) over(partition by start/86400,route order by start),2) lag_change
+                from {source} order by start desc,route limit 60""")
         ],
         audit=[
             dict(r)

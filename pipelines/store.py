@@ -6,6 +6,7 @@ import sqlite3
 import time
 
 from agents.investigation import detect
+from pipelines.quality import validate
 from pipelines.mobility import BASE, FLEET, ROUTES, batch, valid, vehicle
 
 SCHEMA = """
@@ -23,6 +24,7 @@ CREATE TABLE IF NOT EXISTS timeline(tick INTEGER PRIMARY KEY, metrics TEXT, runt
 CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, code TEXT, opened INTEGER, last_seen INTEGER, status TEXT, metrics TEXT);
 CREATE TABLE IF NOT EXISTS runtime(id INTEGER PRIMARY KEY,mode TEXT NOT NULL);
 INSERT OR IGNORE INTO runtime VALUES(1,'offline');
+CREATE TABLE IF NOT EXISTS publication_error(id INTEGER PRIMARY KEY, reason TEXT);
 CREATE TABLE IF NOT EXISTS heartbeat(id INTEGER PRIMARY KEY, pulse INTEGER);
 CREATE TABLE IF NOT EXISTS outbox(offset INTEGER PRIMARY KEY,tick INTEGER,profile TEXT,raw TEXT);
 CREATE TABLE IF NOT EXISTS runs(first_offset INTEGER PRIMARY KEY, last_offset INTEGER, tick INTEGER, received INTEGER, beam_ok INTEGER, rejects INTEGER, elapsed_ms REAL);
@@ -330,15 +332,38 @@ def reconcile(db):
       where f.n is not s.verified_events or f.lag_sum is not s.verified_lag or f.delay_sum is not s.verified_delay""").fetchone()[
         0
     ]
+    reasons = []
+    if errors:
+        reasons.append(f"Rebuild {errors} windows with mismatched counts or sums")
+    if bronze != state(db)["offset"]:
+        reasons.append("Check Bronze offsets against the checkpoint")
+    if bronze != silver + pending + counts.get("duplicate", 0) + recovered_duplicates:
+        reasons.append("Check duplicates and unresolved quarantine against Silver")
+    issue = db.execute("select reason from publication_error").fetchone()
+    invalid = None
+    # A clean bucket must have a complete Spark snapshot, even if all its rows were lost.
+    starts = [
+        r[0]
+        for r in db.execute(
+            "select start from gold where start not in (select start from changes) union select start from spark_gold"
+        )
+    ]
+    try:
+        if starts:
+            validate(
+                db, [tuple(r) for r in db.execute("select * from spark_gold")], starts
+            )
+    except ValueError as exc:
+        invalid = str(exc)
+        reasons.append(invalid + ". Refresh the affected Spark interval.")
     return dict(
         bronze=bronze,
         silver=silver,
         gold=gold,
         pending=pending,
-        errors=errors,
-        matched=bronze
-        == state(db)["offset"]
-        == silver + pending + counts.get("duplicate", 0) + recovered_duplicates
-        and silver == gold
-        and not errors,
+        errors=errors + int(bool(invalid)),
+        matched=not reasons and silver == gold,
+        reasons=reasons,
+        invalid_spark=bool(invalid),
+        last_failure=issue[0] if issue else None,
     )

@@ -15,6 +15,15 @@ from pipelines.integrated import commit, prepare
 from pipelines.store import advance, append, expire, open_store, reconcile, state
 
 
+def expected(db):
+    return [
+        tuple(r)
+        for r in db.execute(
+            """select ts/300*300,f.route,count(*),sum(lag),sum(delay),max(delay),1.0*sum(passengers)/sum(capacity) from silver f join dim_vehicle using(vehicle) group by 1,2"""
+        )
+    ]
+
+
 class Integrated(unittest.TestCase):
     def setUp(self):
         root = tempfile.TemporaryDirectory()
@@ -61,7 +70,7 @@ class Integrated(unittest.TestCase):
 
     def test_stale_spark(self):
         advance(self.db)
-        rows = [(*r, 0, 0.5) for r in self.db.execute("select * from gold")]
+        rows = expected(self.db)
         self.assertEqual(publish(self.db, rows, [rows[0][0]]), 5)
         advance(self.db)
         self.assertEqual(
@@ -137,3 +146,90 @@ class Integrated(unittest.TestCase):
             self.assertEqual(recorded.json(), r.json())
             self.assertNotIn("nonpersisted-input", recorded.text)
             self.assertEqual(c.get("/api/investigations/2").status_code, 404)
+
+    def test_corrupt_publications(self):
+        advance(self.db)
+        rows = expected(self.db)
+        starts = [rows[0][0]]
+        publish(self.db, rows, starts)
+
+        def persisted():
+            return [
+                tuple(r)
+                for r in self.db.execute("select * from spark_gold order by route")
+            ]
+
+        original = persisted()
+        cases = [
+            rows[:-1],
+            rows + [rows[0]],
+            [],
+            [rows[0][:6]],
+            [None],
+            [(*rows[0][:5], -99, 1.8), *rows[1:]],
+        ]
+        for index, values in enumerate(
+            (
+                [1],
+                ["unknown"],
+                [100],
+                [10000],
+                [10000],
+                [-99, 0.5, 99999],
+                [1.8, -0.1, 0.001],
+            )
+        ):
+            for value in [
+                *values,
+                None,
+                False,
+                "0",
+                float("nan"),
+                float("inf"),
+                float("-inf"),
+            ]:
+                r = list(rows[0])
+                r[index] = value
+                cases.append([tuple(r), *rows[1:]])
+        for bad in cases:
+            with self.subTest(row=bad[:1]):
+                with self.assertRaises(ValueError):
+                    publish(self.db, bad, starts)
+                self.assertEqual(persisted(), original)
+                self.assertTrue(reconcile(self.db)["last_failure"])
+        for invalid in [starts * 2, [*starts, starts[0] + 300], []]:
+            with self.assertRaises(ValueError):
+                publish(self.db, rows, invalid)
+        publish(self.db, rows, starts)
+        self.assertFalse(reconcile(self.db)["last_failure"])
+        self.assertEqual(original, persisted())
+
+    def test_api_hides_corruption_and_recovers(self):
+        rows = prepare(self.db, 1)
+        commit(self.db, [(*r, True) for r in rows], len(rows), time.perf_counter())
+        valid = expected(self.db)
+        starts = [valid[0][0]]
+        with TestClient(create_app(self.path)) as client:
+            publish(self.db, valid, starts)
+            for sql in [
+                "update spark_gold set occupancy=1.8",
+                "update spark_gold set p95_delay=-99",
+                "update spark_gold set occupancy=NULL",
+                "delete from spark_gold where route='M1'",
+                "delete from spark_gold",
+            ]:
+                with self.db:
+                    self.db.execute(sql)
+                data = client.get("/api/state").json()
+                self.assertFalse(data["balance"]["matched"])
+                self.assertTrue(data["balance"]["reasons"])
+                self.assertTrue(
+                    all(
+                        w["occupancy"] is None
+                        and w["p95_delay"] is None
+                        and w["engine"] == "SQL"
+                        for w in data["windows"]
+                    )
+                )
+                publish(self.db, valid, starts)
+                self.assertEqual(client.get("/api/state").json()["spark_windows"], 5)

@@ -3,12 +3,25 @@
 import argparse
 from contextlib import closing
 
+from pipelines.quality import validate
 from pipelines.store import open_store, reconcile
 
 
 def publish(db, rows, starts):
+    try:
+        return _publish(db, list(rows or ()), list(starts or ()))
+    except ValueError as exc:
+        with db:
+            db.execute(
+                "insert or replace into publication_error values(1,?)", (str(exc),)
+            )
+        raise
+
+
+def _publish(db, rows, starts):
     with db:
         db.execute("BEGIN IMMEDIATE")
+        validate(db, rows, starts)
         db.execute(
             "create temp table if not exists selected(start integer primary key)"
         )
@@ -25,6 +38,7 @@ def publish(db, rows, starts):
         db.execute("delete from spark_gold where start in (select start from selected)")
         db.executemany("insert into spark_gold values(?,?,?,?,?,?,?)", rows)
         db.execute("delete from changes where start in (select start from selected)")
+        db.execute("delete from publication_error")
         if not reconcile(db)["matched"]:
             raise ValueError("Gold reconciliation failed")
     return len(rows)
@@ -73,7 +87,7 @@ def refresh(path, limit=288, start=None, end=None):
                 data, ["start", "route", "lag", "delay", "passengers", "capacity"]
             ).createOrReplaceTempView("movement")
             rows = spark.sql("""SELECT start,route,count(*),sum(lag),sum(delay),
-                  percentile_approx(delay,0.95),sum(passengers)/sum(capacity)
+                  percentile_approx(delay,0.95,10000),sum(passengers)/sum(capacity)
                   FROM movement GROUP BY start,route""").collect()
         finally:
             spark.stop()
