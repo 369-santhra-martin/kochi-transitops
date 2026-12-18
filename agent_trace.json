@@ -1,0 +1,116 @@
+{
+  "mode": "deterministic_tools",
+  "warning": "Synthetic evidence; no proven root cause or automatic repairs.",
+  "trace": [
+    {
+      "tool": "get_pipeline_metrics",
+      "result": {
+        "evidence_id": "T-METRICS",
+        "provenance": "synthetic",
+        "metrics": {
+          "run_id": "demo",
+          "input_lines": 1033,
+          "stored_unique_total": 956,
+          "parse_errors": 45,
+          "duplicates": 32,
+          "out_of_order_beyond_120s": 0,
+          "max_lag_seconds": 300,
+          "mode": "local_ndjson_consumer"
+        },
+        "source_heartbeat": true
+      }
+    },
+    {
+      "tool": "get_route_metrics",
+      "result": {
+        "evidence_id": "T-ROUTES",
+        "provenance": "synthetic",
+        "routes": [
+          {
+            "route": "DEMO-bus-02",
+            "events": 81,
+            "mean_lag_seconds": 41.89
+          },
+          {
+            "route": "DEMO-bus-05",
+            "events": 79,
+            "mean_lag_seconds": 37.66
+          },
+          {
+            "route": "DEMO-bus-08",
+            "events": 79,
+            "mean_lag_seconds": 42.05
+          },
+          {
+            "route": "DEMO-bus-11",
+            "events": 79,
+            "mean_lag_seconds": 44.03
+          },
+          {
+            "route": "DEMO-metro-00",
+            "events": 80,
+            "mean_lag_seconds": 43.31
+          },
+          {
+            "route": "DEMO-metro-03",
+            "events": 81,
+            "mean_lag_seconds": 42.95
+          },
+          {
+            "route": "DEMO-metro-06",
+            "events": 79,
+            "mean_lag_seconds": 42.86
+          },
+          {
+            "route": "DEMO-metro-09",
+            "events": 79,
+            "mean_lag_seconds": 39.95
+          },
+          {
+            "route": "DEMO-water_metro-01",
+            "events": 81,
+            "mean_lag_seconds": 39.4
+          },
+          {
+            "route": "DEMO-water_metro-04",
+            "events": 80,
+            "mean_lag_seconds": 44.62
+          },
+          {
+            "route": "DEMO-water_metro-07",
+            "events": 79,
+            "mean_lag_seconds": 41.82
+          },
+          {
+            "route": "DEMO-water_metro-10",
+            "events": 79,
+            "mean_lag_seconds": 44.33
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_runbook",
+      "result": {
+        "evidence_id": "T-RUNBOOK",
+        "checks": [
+          {
+            "category": "schema_or_parse_failure",
+            "observation": "Parser rejected records.",
+            "recommendation": "Inspect quarantined messages and schema changes."
+          },
+          {
+            "category": "duplicate_events",
+            "observation": "Duplicate event identifiers observed.",
+            "recommendation": "Check producer retries and deduplication keys."
+          },
+          {
+            "category": "freshness_breach",
+            "observation": "Event lag exceeded 120 seconds.",
+            "recommendation": "Inspect ingestion lag and worker backlog."
+          }
+        ]
+      }
+    }
+  ]
+}

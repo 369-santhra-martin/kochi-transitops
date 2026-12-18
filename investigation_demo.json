@@ -1,0 +1,147 @@
+[
+  {
+    "status": "investigated",
+    "run_id": "769ef4b6962cd853-healthy-10000",
+    "mode": "simulated_schedule_replay",
+    "findings": [],
+    "primary": "healthy",
+    "evidence": {
+      "E0": {
+        "source_ok": true,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "lag_seconds": 10
+      },
+      "route_metrics": [
+        {
+          "run_id": "769ef4b6962cd853-healthy-10000",
+          "route_id": "r1",
+          "events": 4,
+          "avg_lag_seconds": 10.0,
+          "max_lag_seconds": 10
+        }
+      ]
+    },
+    "warning": "Rule-based diagnosis, not a proven root cause. No automatic repairs."
+  },
+  {
+    "status": "investigated",
+    "run_id": "769ef4b6962cd853-outage-10000",
+    "mode": "simulated_schedule_replay",
+    "findings": [
+      {
+        "id": "E1",
+        "category": "source_unavailable",
+        "observation": "Source availability check failed.",
+        "recommendation": "Check upstream feed health and credentials."
+      }
+    ],
+    "primary": "source_unavailable",
+    "evidence": {
+      "E0": {
+        "source_ok": false,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "lag_seconds": 0
+      },
+      "route_metrics": []
+    },
+    "warning": "Rule-based diagnosis, not a proven root cause. No automatic repairs."
+  },
+  {
+    "status": "investigated",
+    "run_id": "769ef4b6962cd853-malformed-10000",
+    "mode": "simulated_schedule_replay",
+    "findings": [
+      {
+        "id": "E2",
+        "category": "schema_or_parse_failure",
+        "observation": "Parser rejected records.",
+        "recommendation": "Inspect quarantined messages and schema changes."
+      }
+    ],
+    "primary": "schema_or_parse_failure",
+    "evidence": {
+      "E0": {
+        "source_ok": true,
+        "parse_errors": 1,
+        "duplicates": 0,
+        "lag_seconds": 10
+      },
+      "route_metrics": [
+        {
+          "run_id": "769ef4b6962cd853-malformed-10000",
+          "route_id": "r1",
+          "events": 3,
+          "avg_lag_seconds": 10.0,
+          "max_lag_seconds": 10
+        }
+      ]
+    },
+    "warning": "Rule-based diagnosis, not a proven root cause. No automatic repairs."
+  },
+  {
+    "status": "investigated",
+    "run_id": "769ef4b6962cd853-duplicates-10000",
+    "mode": "simulated_schedule_replay",
+    "findings": [
+      {
+        "id": "E3",
+        "category": "duplicate_events",
+        "observation": "Duplicate event identifiers observed.",
+        "recommendation": "Check producer retries and deduplication keys."
+      }
+    ],
+    "primary": "duplicate_events",
+    "evidence": {
+      "E0": {
+        "source_ok": true,
+        "parse_errors": 0,
+        "duplicates": 1,
+        "lag_seconds": 10
+      },
+      "route_metrics": [
+        {
+          "run_id": "769ef4b6962cd853-duplicates-10000",
+          "route_id": "r1",
+          "events": 4,
+          "avg_lag_seconds": 10.0,
+          "max_lag_seconds": 10
+        }
+      ]
+    },
+    "warning": "Rule-based diagnosis, not a proven root cause. No automatic repairs."
+  },
+  {
+    "status": "investigated",
+    "run_id": "769ef4b6962cd853-lag-10000",
+    "mode": "simulated_schedule_replay",
+    "findings": [
+      {
+        "id": "E4",
+        "category": "freshness_breach",
+        "observation": "Event lag exceeded 120 seconds.",
+        "recommendation": "Inspect ingestion lag and worker backlog."
+      }
+    ],
+    "primary": "freshness_breach",
+    "evidence": {
+      "E0": {
+        "source_ok": true,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "lag_seconds": 180
+      },
+      "route_metrics": [
+        {
+          "run_id": "769ef4b6962cd853-lag-10000",
+          "route_id": "r1",
+          "events": 4,
+          "avg_lag_seconds": 180.0,
+          "max_lag_seconds": 180
+        }
+      ]
+    },
+    "warning": "Rule-based diagnosis, not a proven root cause. No automatic repairs."
+  }
+]

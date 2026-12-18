@@ -1,0 +1,8 @@
+{
+  "cases": 30,
+  "exact_matches": 30,
+  "input_lines": 25330,
+  "unique_events": 24560,
+  "rejected": 445,
+  "duplicates": 325
+}

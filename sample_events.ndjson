@@ -1,0 +1,4 @@
+{"event_id":"a","route_id":"demo","event_sec":300,"ingest_sec":310}
+{"event_id":"a","route_id":"demo","event_sec":300,"ingest_sec":310}
+not JSON
+{"event_id":"b","route_id":"demo","event_sec":100,"ingest_sec":400}

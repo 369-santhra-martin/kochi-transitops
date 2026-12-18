@@ -1,0 +1,78 @@
+{
+  "feeds": [
+    {
+      "feed_id": "4cd9e6644e93fbf62cff5adaa8cb31d0e48ca20a0699aeadcef40eedc676bca8",
+      "source": "generated fixture",
+      "mode": "synthetic_fixture",
+      "audit_json": "{\"counts\": {\"stops\": 2, \"routes\": 1, \"trips\": 2, \"stop_times\": 4}, \"quality\": {\"duplicate_stops\": 0, \"duplicate_routes\": 0, \"duplicate_trips\": 0, \"invalid_coordinates\": 0, \"orphan_trip_routes\": 0, \"orphan_stop_times\": 0}}"
+    }
+  ],
+  "route_metrics": [
+    {
+      "run_id": "4cd9e6644e93fbf6-duplicates-10000",
+      "route_id": "r1",
+      "events": 4,
+      "avg_lag_seconds": 10.0,
+      "max_lag_seconds": 10
+    },
+    {
+      "run_id": "4cd9e6644e93fbf6-healthy-10000",
+      "route_id": "r1",
+      "events": 4,
+      "avg_lag_seconds": 10.0,
+      "max_lag_seconds": 10
+    },
+    {
+      "run_id": "4cd9e6644e93fbf6-lag-10000",
+      "route_id": "r1",
+      "events": 4,
+      "avg_lag_seconds": 180.0,
+      "max_lag_seconds": 180
+    },
+    {
+      "run_id": "4cd9e6644e93fbf6-malformed-10000",
+      "route_id": "r1",
+      "events": 3,
+      "avg_lag_seconds": 10.0,
+      "max_lag_seconds": 10
+    }
+  ],
+  "incidents": [
+    {
+      "run_id": "4cd9e6644e93fbf6-healthy-10000",
+      "metrics": "{\"source_ok\": true, \"parse_errors\": 0, \"duplicates\": 0, \"lag_seconds\": 10}",
+      "diagnosis": "healthy",
+      "expected": "healthy",
+      "mode": "simulated_schedule_replay"
+    },
+    {
+      "run_id": "4cd9e6644e93fbf6-outage-10000",
+      "metrics": "{\"source_ok\": false, \"parse_errors\": 0, \"duplicates\": 0, \"lag_seconds\": 0}",
+      "diagnosis": "source_unavailable",
+      "expected": "source_unavailable",
+      "mode": "simulated_schedule_replay"
+    },
+    {
+      "run_id": "4cd9e6644e93fbf6-malformed-10000",
+      "metrics": "{\"source_ok\": true, \"parse_errors\": 1, \"duplicates\": 0, \"lag_seconds\": 10}",
+      "diagnosis": "schema_or_parse_failure",
+      "expected": "schema_or_parse_failure",
+      "mode": "simulated_schedule_replay"
+    },
+    {
+      "run_id": "4cd9e6644e93fbf6-duplicates-10000",
+      "metrics": "{\"source_ok\": true, \"parse_errors\": 0, \"duplicates\": 1, \"lag_seconds\": 10}",
+      "diagnosis": "duplicate_events",
+      "expected": "duplicate_events",
+      "mode": "simulated_schedule_replay"
+    },
+    {
+      "run_id": "4cd9e6644e93fbf6-lag-10000",
+      "metrics": "{\"source_ok\": true, \"parse_errors\": 0, \"duplicates\": 0, \"lag_seconds\": 180}",
+      "diagnosis": "freshness_breach",
+      "expected": "freshness_breach",
+      "mode": "simulated_schedule_replay"
+    }
+  ],
+  "warning": "All replay events are simulated, not actual GPS observations."
+}

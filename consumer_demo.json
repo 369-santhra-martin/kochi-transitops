@@ -1,0 +1,10 @@
+{
+  "run_id": "sample",
+  "input_lines": 4,
+  "stored_unique_total": 2,
+  "parse_errors": 1,
+  "duplicates": 1,
+  "out_of_order_beyond_120s": 1,
+  "max_lag_seconds": 300,
+  "mode": "local_ndjson_consumer"
+}

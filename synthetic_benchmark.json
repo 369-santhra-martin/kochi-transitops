@@ -1,0 +1,2197 @@
+{
+  "provenance": "synthetic",
+  "evaluation": "deterministic detector on generator-authored scenarios, not an independent or AI benchmark",
+  "cases": 30,
+  "exact_matches": 30,
+  "input_lines": 253230,
+  "unique_events": 245650,
+  "rejected": 4420,
+  "duplicates": 3160,
+  "results": [
+    {
+      "provenance": "synthetic",
+      "scenario": "healthy",
+      "seed": 101,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.53
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.76
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.47
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.74
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.7
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.54
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.37
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.49
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.14
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.48
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.72
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.71
+        }
+      ],
+      "elapsed_seconds": 0.141883,
+      "input_lines_per_second": 70481
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "outage",
+      "seed": 101,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 0,
+        "stored_unique_total": 0,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 0,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": false,
+      "findings": [
+        "source_unavailable"
+      ],
+      "route_metrics": [],
+      "elapsed_seconds": 0.000205,
+      "input_lines_per_second": 0
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "malformed",
+      "seed": 101,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 9565,
+        "parse_errors": 435,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 10.58
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 10.76
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 10.53
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 10.7
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 10.72
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 10.55
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 10.36
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 10.55
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 10.18
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 10.4
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 10.71
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 10.69
+        }
+      ],
+      "elapsed_seconds": 0.106652,
+      "input_lines_per_second": 93763
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "duplicates",
+      "seed": 101,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 323,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.53
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.76
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.47
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.74
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.7
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.54
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.37
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.49
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.14
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.48
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.72
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.71
+        }
+      ],
+      "elapsed_seconds": 0.109841,
+      "input_lines_per_second": 93981
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "lag",
+      "seed": 101,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "freshness_breach"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 41.44
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 40.81
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 41.09
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 41.34
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 41.25
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 42.04
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 41.53
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 41.14
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 40.76
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 41.59
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 39.71
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 41.8
+        }
+      ],
+      "elapsed_seconds": 0.106496,
+      "input_lines_per_second": 93900
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "combined",
+      "seed": 101,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 9565,
+        "parse_errors": 449,
+        "duplicates": 309,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events",
+        "freshness_breach",
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 41.51
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 40.59
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 40.96
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 41.43
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 41.02
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 42.11
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 41.64
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 41.24
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 40.74
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 41.69
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 39.65
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 41.82
+        }
+      ],
+      "elapsed_seconds": 0.112746,
+      "input_lines_per_second": 91560
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "healthy",
+      "seed": 211,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.7
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.19
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.48
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.63
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.45
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.79
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.43
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.56
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.53
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.38
+        }
+      ],
+      "elapsed_seconds": 0.109602,
+      "input_lines_per_second": 91239
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "outage",
+      "seed": 211,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 0,
+        "stored_unique_total": 0,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 0,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": false,
+      "findings": [
+        "source_unavailable"
+      ],
+      "route_metrics": [],
+      "elapsed_seconds": 0.000183,
+      "input_lines_per_second": 0
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "malformed",
+      "seed": 211,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 9565,
+        "parse_errors": 435,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 10.26
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 10.68
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 10.29
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 10.27
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 10.44
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 10.67
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 10.5
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 10.83
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 10.43
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 10.53
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 10.5
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 10.31
+        }
+      ],
+      "elapsed_seconds": 0.114691,
+      "input_lines_per_second": 87191
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "duplicates",
+      "seed": 211,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 323,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.7
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.19
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.48
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.63
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.45
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.79
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.43
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.56
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.53
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.38
+        }
+      ],
+      "elapsed_seconds": 0.135888,
+      "input_lines_per_second": 75967
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "lag",
+      "seed": 211,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "freshness_breach"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 42.07
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 40.89
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 41.04
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 41.93
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 41.06
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 40.7
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 40.66
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 40.39
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 41.19
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 41.32
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 41.23
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 41.09
+        }
+      ],
+      "elapsed_seconds": 0.122354,
+      "input_lines_per_second": 81730
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "combined",
+      "seed": 211,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 9565,
+        "parse_errors": 449,
+        "duplicates": 309,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events",
+        "freshness_breach",
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 42.23
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 40.63
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 41.07
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 41.85
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 40.86
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 40.57
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 40.61
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 40.51
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 41.23
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 41.43
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 41.19
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 40.68
+        }
+      ],
+      "elapsed_seconds": 0.12537,
+      "input_lines_per_second": 82340
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "healthy",
+      "seed": 389,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.21
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.29
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.37
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.66
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.62
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.26
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.29
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.05
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.65
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.37
+        }
+      ],
+      "elapsed_seconds": 0.11817,
+      "input_lines_per_second": 84624
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "outage",
+      "seed": 389,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 0,
+        "stored_unique_total": 0,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 0,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": false,
+      "findings": [
+        "source_unavailable"
+      ],
+      "route_metrics": [],
+      "elapsed_seconds": 0.000205,
+      "input_lines_per_second": 0
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "malformed",
+      "seed": 389,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 9565,
+        "parse_errors": 435,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 10.2
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 10.31
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 10.4
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 10.69
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 10.61
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 10.29
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 10.28
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 10.04
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 10.74
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 10.41
+        }
+      ],
+      "elapsed_seconds": 0.11437,
+      "input_lines_per_second": 87435
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "duplicates",
+      "seed": 389,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 323,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.21
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.29
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.37
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.66
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.62
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.26
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.29
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.05
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.65
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.37
+        }
+      ],
+      "elapsed_seconds": 0.119096,
+      "input_lines_per_second": 86678
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "lag",
+      "seed": 389,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "freshness_breach"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 42.24
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 41.04
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 42.41
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 39.87
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 41.26
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 40.82
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 41.44
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 40.45
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 40.86
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 40.7
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 41.74
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 41.51
+        }
+      ],
+      "elapsed_seconds": 0.112428,
+      "input_lines_per_second": 88946
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "combined",
+      "seed": 389,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 9565,
+        "parse_errors": 449,
+        "duplicates": 309,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events",
+        "freshness_breach",
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 42.3
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 40.75
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 42.55
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 39.93
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 41.01
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 40.81
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 41.65
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 40.7
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 40.86
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 40.77
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 41.73
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 41.31
+        }
+      ],
+      "elapsed_seconds": 0.116802,
+      "input_lines_per_second": 88380
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "healthy",
+      "seed": 503,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 9.99
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.64
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.41
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.24
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.47
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.6
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.52
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.41
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.94
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.61
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.52
+        }
+      ],
+      "elapsed_seconds": 0.121018,
+      "input_lines_per_second": 82632
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "outage",
+      "seed": 503,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 0,
+        "stored_unique_total": 0,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 0,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": false,
+      "findings": [
+        "source_unavailable"
+      ],
+      "route_metrics": [],
+      "elapsed_seconds": 0.000212,
+      "input_lines_per_second": 0
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "malformed",
+      "seed": 503,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 9565,
+        "parse_errors": 435,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 9.93
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 10.68
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 10.41
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 10.14
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 10.52
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 10.64
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 10.53
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 10.45
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 10.42
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 10.86
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 10.56
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 10.52
+        }
+      ],
+      "elapsed_seconds": 0.114344,
+      "input_lines_per_second": 87456
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "duplicates",
+      "seed": 503,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 323,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 9.99
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.64
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.41
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.24
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.47
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.6
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.52
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.57
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.41
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.94
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.61
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.52
+        }
+      ],
+      "elapsed_seconds": 0.115241,
+      "input_lines_per_second": 89578
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "lag",
+      "seed": 503,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "freshness_breach"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 40.68
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 41.51
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 40.69
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 41.21
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 40.98
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 40.68
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 41.55
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 41.3
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 40.98
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 41.03
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 40.59
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 41.17
+        }
+      ],
+      "elapsed_seconds": 0.115605,
+      "input_lines_per_second": 86501
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "combined",
+      "seed": 503,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 9565,
+        "parse_errors": 449,
+        "duplicates": 309,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events",
+        "freshness_breach",
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 40.96
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 41.19
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 40.73
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 41.08
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 40.75
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 40.54
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 41.71
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 41.28
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 41.2
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 41.02
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 40.6
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 40.99
+        }
+      ],
+      "elapsed_seconds": 0.12564,
+      "input_lines_per_second": 82163
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "healthy",
+      "seed": 887,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.48
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.98
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.44
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.43
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.3
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.17
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.36
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.89
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.38
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.39
+        }
+      ],
+      "elapsed_seconds": 0.129986,
+      "input_lines_per_second": 76931
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "outage",
+      "seed": 887,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 0,
+        "stored_unique_total": 0,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 0,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": false,
+      "findings": [
+        "source_unavailable"
+      ],
+      "route_metrics": [],
+      "elapsed_seconds": 0.000236,
+      "input_lines_per_second": 0
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "malformed",
+      "seed": 887,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 9565,
+        "parse_errors": 435,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 10.47
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 10.35
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 10.34
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 10.94
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 10.39
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 10.43
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 10.29
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 10.2
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 10.28
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 10.88
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 10.35
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 10.33
+        }
+      ],
+      "elapsed_seconds": 0.126221,
+      "input_lines_per_second": 79226
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "duplicates",
+      "seed": 887,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 323,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 20,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 10.48
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 10.33
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 10.98
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 10.44
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 10.43
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 10.3
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 10.17
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 10.36
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 10.89
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 10.38
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 10.39
+        }
+      ],
+      "elapsed_seconds": 0.11814,
+      "input_lines_per_second": 87379
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "lag",
+      "seed": 887,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10000,
+        "stored_unique_total": 10000,
+        "parse_errors": 0,
+        "duplicates": 0,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "freshness_breach"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 834,
+          "mean_lag_seconds": 40.89
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 833,
+          "mean_lag_seconds": 41.46
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 833,
+          "mean_lag_seconds": 42.55
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 833,
+          "mean_lag_seconds": 41.29
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 834,
+          "mean_lag_seconds": 41.41
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 834,
+          "mean_lag_seconds": 41.76
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 833,
+          "mean_lag_seconds": 40.43
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 833,
+          "mean_lag_seconds": 40.84
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 834,
+          "mean_lag_seconds": 40.06
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 833,
+          "mean_lag_seconds": 41.4
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 833,
+          "mean_lag_seconds": 41.08
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 833,
+          "mean_lag_seconds": 40.91
+        }
+      ],
+      "elapsed_seconds": 0.113889,
+      "input_lines_per_second": 87805
+    },
+    {
+      "provenance": "synthetic",
+      "scenario": "combined",
+      "seed": 887,
+      "metrics": {
+        "run_id": "demo",
+        "input_lines": 10323,
+        "stored_unique_total": 9565,
+        "parse_errors": 449,
+        "duplicates": 309,
+        "out_of_order_beyond_120s": 0,
+        "max_lag_seconds": 300,
+        "mode": "local_ndjson_consumer"
+      },
+      "source_heartbeat": true,
+      "findings": [
+        "duplicate_events",
+        "freshness_breach",
+        "schema_or_parse_failure"
+      ],
+      "route_metrics": [
+        {
+          "route": "DEMO-bus-02",
+          "events": 798,
+          "mean_lag_seconds": 40.88
+        },
+        {
+          "route": "DEMO-bus-05",
+          "events": 797,
+          "mean_lag_seconds": 41.41
+        },
+        {
+          "route": "DEMO-bus-08",
+          "events": 797,
+          "mean_lag_seconds": 42.47
+        },
+        {
+          "route": "DEMO-bus-11",
+          "events": 796,
+          "mean_lag_seconds": 41.36
+        },
+        {
+          "route": "DEMO-metro-00",
+          "events": 797,
+          "mean_lag_seconds": 41.36
+        },
+        {
+          "route": "DEMO-metro-03",
+          "events": 798,
+          "mean_lag_seconds": 41.7
+        },
+        {
+          "route": "DEMO-metro-06",
+          "events": 797,
+          "mean_lag_seconds": 40.45
+        },
+        {
+          "route": "DEMO-metro-09",
+          "events": 797,
+          "mean_lag_seconds": 40.99
+        },
+        {
+          "route": "DEMO-water_metro-01",
+          "events": 798,
+          "mean_lag_seconds": 40.09
+        },
+        {
+          "route": "DEMO-water_metro-04",
+          "events": 797,
+          "mean_lag_seconds": 41.31
+        },
+        {
+          "route": "DEMO-water_metro-07",
+          "events": 797,
+          "mean_lag_seconds": 41.07
+        },
+        {
+          "route": "DEMO-water_metro-10",
+          "events": 796,
+          "mean_lag_seconds": 40.63
+        }
+      ],
+      "elapsed_seconds": 0.120092,
+      "input_lines_per_second": 85959
+    }
+  ]
+}

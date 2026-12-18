@@ -1,0 +1,62 @@
+[
+  {
+    "run_id": "4cd9e6644e93fbf6-healthy-10000",
+    "mode": "simulated_schedule_replay",
+    "metrics": {
+      "source_ok": true,
+      "parse_errors": 0,
+      "duplicates": 0,
+      "lag_seconds": 10
+    },
+    "diagnosis": "healthy",
+    "expected": "healthy"
+  },
+  {
+    "run_id": "4cd9e6644e93fbf6-outage-10000",
+    "mode": "simulated_schedule_replay",
+    "metrics": {
+      "source_ok": false,
+      "parse_errors": 0,
+      "duplicates": 0,
+      "lag_seconds": 0
+    },
+    "diagnosis": "source_unavailable",
+    "expected": "source_unavailable"
+  },
+  {
+    "run_id": "4cd9e6644e93fbf6-malformed-10000",
+    "mode": "simulated_schedule_replay",
+    "metrics": {
+      "source_ok": true,
+      "parse_errors": 1,
+      "duplicates": 0,
+      "lag_seconds": 10
+    },
+    "diagnosis": "schema_or_parse_failure",
+    "expected": "schema_or_parse_failure"
+  },
+  {
+    "run_id": "4cd9e6644e93fbf6-duplicates-10000",
+    "mode": "simulated_schedule_replay",
+    "metrics": {
+      "source_ok": true,
+      "parse_errors": 0,
+      "duplicates": 1,
+      "lag_seconds": 10
+    },
+    "diagnosis": "duplicate_events",
+    "expected": "duplicate_events"
+  },
+  {
+    "run_id": "4cd9e6644e93fbf6-lag-10000",
+    "mode": "simulated_schedule_replay",
+    "metrics": {
+      "source_ok": true,
+      "parse_errors": 0,
+      "duplicates": 0,
+      "lag_seconds": 180
+    },
+    "diagnosis": "freshness_breach",
+    "expected": "freshness_breach"
+  }
+]

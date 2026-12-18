@@ -1,0 +1,48 @@
+test_bad_quality (test_agent_tools.ToolTests.test_bad_quality) ... ok
+test_bounded (test_agent_tools.ToolTests.test_bounded) ... ok
+test_combined (test_agent_tools.ToolTests.test_combined) ... ok
+test_healthy (test_agent_tools.ToolTests.test_healthy) ... ok
+test_outage (test_agent_tools.ToolTests.test_outage) ... ok
+test_quality (test_agent_tools.ToolTests.test_quality) ... ok
+test_trace (test_agent_tools.ToolTests.test_trace) ... ok
+test_schema_matches (test_cloud_export.ExportTests.test_schema_matches) ... ok
+test_disabled (test_gemini.GeminiTests.test_disabled) ... ok
+test_mock_request (test_gemini.GeminiTests.test_mock_request) ... ok
+test_healthy (test_grounded_report.ReportTests.test_healthy) ... ok
+test_invalid (test_grounded_report.ReportTests.test_invalid) ... ok
+test_invented (test_grounded_report.ReportTests.test_invented) ... ok
+test_missing (test_grounded_report.ReportTests.test_missing) ... ok
+test_offline (test_grounded_report.ReportTests.test_offline) ... ok
+test_valid (test_grounded_report.ReportTests.test_valid) ... ok
+test_consumer (test_investigator.InvestigationTests.test_consumer) ... ok
+test_missing (test_investigator.InvestigationTests.test_missing) ... ok
+test_multiple_signals (test_investigator.InvestigationTests.test_multiple_signals) ... ok
+test_optional_model (test_investigator.InvestigationTests.test_optional_model) ... ok
+test_replay_idempotent (test_investigator.InvestigationTests.test_replay_idempotent) ... ok
+test_dedupe (test_pipeline.PipelineTests.test_dedupe) ... ok
+test_gtfs_time (test_pipeline.PipelineTests.test_gtfs_time) ... ok
+test_ingest_idempotent (test_pipeline.PipelineTests.test_ingest_idempotent) ... ok
+test_report_labels (test_pipeline.PipelineTests.test_report_labels) ... ok
+test_scenarios (test_pipeline.PipelineTests.test_scenarios) ... ok
+test_conflict (test_stream_engine.StreamTests.test_conflict) ... ok
+test_duplicate_across_batches (test_stream_engine.StreamTests.test_duplicate_across_batches) ... ok
+test_gap (test_stream_engine.StreamTests.test_gap) ... ok
+test_invalid (test_stream_engine.StreamTests.test_invalid) ... ok
+test_late_across_batches (test_stream_engine.StreamTests.test_late_across_batches) ... ok
+test_partial_retry (test_stream_engine.StreamTests.test_partial_retry) ... ok
+test_reconciliation (test_stream_engine.StreamTests.test_reconciliation) ... ok
+test_restart (test_stream_engine.StreamTests.test_restart) ... ok
+test_retry (test_stream_engine.StreamTests.test_retry) ... ok
+test_accounting (test_synthetic.SyntheticTests.test_accounting) ... ok
+test_benchmark (test_synthetic.SyntheticTests.test_benchmark) ... ok
+test_combined (test_synthetic.SyntheticTests.test_combined) ... ok
+test_healthy (test_synthetic.SyntheticTests.test_healthy) ... ok
+test_labels (test_synthetic.SyntheticTests.test_labels) ... ok
+test_reproducible (test_synthetic.SyntheticTests.test_reproducible) ... ok
+test_audit (test_transit.Tests.test_audit) ... ok
+test_baseline (test_transit.Tests.test_baseline) ... ok
+
+----------------------------------------------------------------------
+Ran 43 tests in 0.865s
+
+OK
