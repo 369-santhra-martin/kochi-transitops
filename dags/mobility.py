@@ -37,23 +37,60 @@ def mobility():
         return str(path)
 
     @task
-    def reconcile(path):
-        import sqlite3
+    def recover_partition(path):
         from contextlib import closing
 
-        with closing(sqlite3.connect(path)) as db:
-            bronze, accepted = db.execute(
-                "SELECT COUNT(*),SUM(status='accepted') FROM bronze"
-            ).fetchone()
-            silver = db.execute("SELECT COUNT(*) FROM silver").fetchone()[0]
-            gold = db.execute("SELECT SUM(events) FROM gold").fetchone()[0]
-            if not (
-                silver == accepted == gold
-                and silver >= 0.99 * bronze
-                and bronze >= 2880 * 36
+        from airflow.sdk import get_current_context
+
+        from pipelines.store import open_store, repair_positions
+
+        # Explicit manual approval only, scoped to the logical day.
+        ctx = get_current_context()
+        if (
+            ctx["dag_run"].conf.get("approve_repair_for")
+            == ctx["data_interval_start"].to_date_string()
+        ):
+            with closing(open_store(path)) as db:
+                repair_positions(db)
+        return path
+
+    @task
+    def analytical_refresh(path):
+        import os
+        import subprocess
+
+        python = os.getenv("TRANSIT_SPARK_PYTHON")
+        if python:
+            for target in dict.fromkeys([path, os.getenv("TRANSIT_SERVING_DB")]):
+                if target:
+                    subprocess.run(
+                        [python, "-m", "pipelines.gold", "--db", target],
+                        check=True,
+                        timeout=300,
+                        env={
+                            **os.environ,
+                            "SPARK_LOCAL_IP": "127.0.0.1",
+                            "PYSPARK_PYTHON": python,
+                            "PYSPARK_SUBMIT_ARGS": "--master local[2] --conf spark.ui.enabled=false pyspark-shell",
+                        },
+                    )
+        return path
+
+    @task
+    def check_layers(path):
+        from contextlib import closing
+
+        from pipelines.store import open_store, reconcile
+
+        with closing(open_store(path)) as db:
+            result = reconcile(db)
+            if (
+                not result["matched"]
+                or result["silver"] < 0.99 * result["bronze"]
+                or result["bronze"] < 2880 * 36
             ):
                 raise ValueError("Layer reconciliation failed")
-            return silver
+            return result["silver"]
 
     @task
     def gate(count):
@@ -61,7 +98,7 @@ def mobility():
 
         return {**quality_gate(evaluate()), "validated": count}
 
-    gate(reconcile(ingest_day()))
+    gate(check_layers(analytical_refresh(recover_partition(ingest_day()))))
 
 
 mobility()

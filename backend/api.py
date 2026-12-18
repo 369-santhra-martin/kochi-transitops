@@ -4,9 +4,11 @@ import asyncio
 import json
 import logging
 import os
+import re
+import sqlite3
 import threading
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -20,13 +22,20 @@ from agents.evaluate import evaluate
 from agents.investigation import BOOK, investigate
 from agents.provider import gemini
 from pipelines.mobility import BASE, PROFILES, ROUTES
-from pipelines.store import advance, open_store, repair_positions, state
+from pipelines.store import (
+    advance,
+    expire,
+    open_store,
+    reconcile,
+    repair_positions,
+    state,
+)
 
 log = logging.getLogger("uvicorn.error")
 
 
 class Input(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
 
 class Control(Input):
@@ -36,12 +45,12 @@ class Control(Input):
 
 class Question(Input):
     question: str = Field(min_length=1, max_length=500, pattern=r"\S")
-    incident: int | None = None
+    incident: int | None = Field(default=None, ge=1, le=2**63 - 1)
 
 
 class Approval(Input):
     approved: Literal[True]
-    incident: int | None = None
+    incident: int | None = Field(default=None, ge=1, le=2**63 - 1)
     offset: int | None = None
 
 
@@ -77,7 +86,14 @@ def snapshot(db):
             "select * from incidents order by status='closed',opened desc limit 60"
         )
     ]
+    if not series:
+        raise HTTPException(503, "Waiting for a committed batch")
+    run = db.execute("select * from runs order by first_offset desc limit 1").fetchone()
     return dict(
+        mode=db.execute("select mode from runtime").fetchone()[0],
+        run=dict(run) if run else None,
+        balance=reconcile(db),
+        spark_windows=db.execute("select count(*) from spark_gold").fetchone()[0],
         state=s,
         base=BASE,
         profiles=PROFILES,
@@ -94,7 +110,10 @@ def snapshot(db):
         gold=db.execute("select sum(events) from gold").fetchone()[0],
         windows=[
             dict(r)
-            for r in db.execute("select * from gold order by start desc,route limit 60")
+            for r in db.execute("""select start,route,verified_events events,verified_delay delay_sum,
+                verified_lag lag_sum,p95_delay,occupancy,engine,
+                round(1.0*verified_lag/verified_events - lag(1.0*verified_lag/verified_events) over(partition by route order by start),2) lag_change
+                from serving order by start desc,route limit 60""")
         ],
         audit=[
             dict(r)
@@ -113,7 +132,16 @@ def create_app(path=None):
     async def lifespan(app):
         nonlocal db
         db = open_store(path or os.getenv("TRANSIT_DB", "lagoon.db"))
-        while state(db)["tick"] < 115:
+        retention = int(os.getenv("TRANSIT_RETENTION_TICKS", "2880"))
+        if not 120 <= retention <= 172800:
+            raise ValueError("Invalid retention interval")
+        external = db.execute("select mode from runtime").fetchone()[0] == "integrated"
+        if os.getenv("TRANSIT_MODE") == "integrated" and not external:
+            db.close()
+            raise RuntimeError(
+                "Initialize this database with the integration worker first"
+            )
+        while not external and state(db)["tick"] < 115:
             advance(db)
 
         async def simulate():
@@ -124,21 +152,55 @@ def create_app(path=None):
                     elapsed += state(db)["speed"]
                     if elapsed >= 16:
                         elapsed -= 16
-                        advance(db)
+                        try:
+                            m = advance(db)
+                            if m["tick"] % 10 == 0:
+                                with db:
+                                    expire(db, retention)
+                        except sqlite3.Error as err:
+                            log.error(
+                                json.dumps(
+                                    dict(event="write_failure", kind=type(err).__name__)
+                                )
+                            )
+                            raise
 
-        task = asyncio.create_task(simulate())
+        task = None if external else asyncio.create_task(simulate())
+        app.state.worker = task
         try:
             yield
         finally:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            if task:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
             db.close()
 
     db = None
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
-    )
+    hosts = ["127.0.0.1", "localhost", "testserver"]
+    host = os.getenv("TRANSIT_PREVIEW_HOST")
+    if host:
+        if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
+            raise ValueError("use an exact preview hostname")
+        hosts.append(host)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+
+    @app.exception_handler(sqlite3.Error)
+    async def unavailable(request, exc):
+        log.error(json.dumps(dict(event="database_error", kind=type(exc).__name__)))
+        return JSONResponse({"detail": "Store unavailable. Retry shortly."}, 503)
+
+    from fastapi.exceptions import RequestValidationError
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        return JSONResponse({"detail": "Invalid request fields"}, 422)
+
+    @contextmanager
+    def transaction(write=False):
+        with lock, db:
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            yield
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -147,6 +209,10 @@ def create_app(path=None):
             or request.headers.get("content-type") != "application/json"
         ):
             return JSONResponse({"detail": "Console JSON required"}, 403)
+        if request.method == "POST":
+            length = request.headers.get("content-length", "")
+            if not length.isdecimal() or len(length) > 5 or int(length) > 8192:
+                return JSONResponse({"detail": "Bounded request body required"}, 413)
         start = time.perf_counter()
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = (
@@ -169,20 +235,22 @@ def create_app(path=None):
 
     @app.get("/api/state")
     def get():
-        with lock:
+        if app.state.worker and app.state.worker.done():
+            raise HTTPException(503, "Simulation stopped. Check server logs.")
+        with transaction():
             return snapshot(db)
 
     @app.post("/api/control")
     def control(c: Control):
         if c.profile not in PROFILES:
             raise HTTPException(422, "Unknown scenario")
-        with lock, db:
+        with transaction(True):
             db.execute("update checkpoint set speed=?,profile=?", (c.speed, c.profile))
             return snapshot(db)
 
     @app.post("/api/investigate")
     def ask(q: Question):
-        with lock:
+        with transaction():
             if q.incident is not None:
                 r = db.execute(
                     "select * from incidents where id=?", (q.incident,)
@@ -240,7 +308,9 @@ def create_app(path=None):
 
     @app.post("/api/approve")
     def approve(a: Approval):
-        with lock, db:
+        if (a.incident is None) == (a.offset is None):
+            raise HTTPException(422, "Select exactly one action")
+        with transaction(True):
             s = state(db)
             if a.incident is not None:
                 if not db.execute(
