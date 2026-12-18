@@ -51,6 +51,7 @@ def analyse(metrics, baseline, samples, logs):
     evidence = {}
     hypotheses = []
     conflicts = []
+    against = {}
 
     def observe(id_, text):
         evidence[id_] = text
@@ -70,6 +71,7 @@ def analyse(metrics, baseline, samples, logs):
         if not metrics["source_heartbeat"]:
             observe("heartbeat", "Source heartbeat missing.")
             if samples or metrics.get("vehicles", 0) > 0:
+                against["heartbeat"] = "Movement records are still arriving."
                 conflicts.append("Events arrived despite a missing heartbeat.")
             propose(
                 "source",
@@ -94,6 +96,9 @@ def analyse(metrics, baseline, samples, logs):
             ]
             actual = max((v for v in values if number(v)), default=None)
             if actual is not None and actual != value:
+                against[field] = (
+                    f"Silver maximum {actual} contradicts reported {field} of {value}."
+                )
                 conflicts.append(f"{field} disagrees with the event sample maximum.")
             if value <= limit:
                 continue
@@ -147,6 +152,23 @@ def analyse(metrics, baseline, samples, logs):
             if metrics[field] > 0:
                 observe(field, f"{metrics[field]} {field.replace('_', ' ')} observed.")
                 propose(field, label, [field], check)
+    # The sampled maxima come from the same feed. They support the observed
+    # symptom, but cannot establish the upstream cause.
+    limitations = {
+        "ingestion": "No broker delivery timestamps are available to isolate the delay.",
+        "processing": "A local runtime spike can coincide with unrelated source delays.",
+        "service": "No dispatch or dwell-time record separates congestion from longer stops.",
+        "demand": "A peak load alone cannot distinguish demand from reduced frequency.",
+        "duplicates": "Producer retries and broker redelivery share the same identifier.",
+        "parse_errors": "The rejected field alone does not identify a faulty producer.",
+        "source": "A lost heartbeat could reflect an independent monitoring failure.",
+    }
+    for h in hypotheses:
+        h["counter"] = [against[k] for k in h["refs"] if k in against]
+        h["confidence"] = (
+            "Disputed" if h["counter"] else "Moderate" if len(h["refs"]) > 1 else "Low"
+        )
+        h["uncertainty"] = limitations[h["id"]]
     hypotheses.sort(key=lambda h: -len(h["refs"]))
     reason = None
     if missing:
@@ -162,7 +184,11 @@ def analyse(metrics, baseline, samples, logs):
         or len(hypotheses) > 1
         and len(hypotheses[0]["refs"]) == len(hypotheses[1]["refs"])
     ):
-        reason = "No single explanation has stronger corroboration."
+        reason = (
+            "Only one signal supports this explanation."
+            if len(hypotheses) == 1
+            else "Several explanations remain plausible."
+        )
     verified = [k for k in evidence if k.startswith("sample_")] if not conflicts else []
     return dict(
         observations=evidence,

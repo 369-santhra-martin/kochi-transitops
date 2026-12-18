@@ -71,7 +71,7 @@ class Integrated(unittest.TestCase):
             publish(self.db, rows, [rows[0][0]])
 
     def test_retention(self):
-        for _ in range(125):
+        for _ in range(121):
             advance(self.db)
         line = self.db.execute("select raw from bronze where offset=0").fetchone()[0]
         with self.db:
@@ -108,3 +108,32 @@ class Integrated(unittest.TestCase):
                     c.post("/api/investigate", headers=headers, json=body).status_code,
                     status,
                 )
+
+    def test_ack_after_partial_repair_and_restart(self):
+        from pipelines.mobility import batch
+        from pipelines.store import recover
+
+        old = json.dumps(next(batch(1)))
+        with self.db:
+            append(self.db, 0, [json.dumps(next(batch(70))), old, old])
+            self.assertEqual(recover(self.db, 1, old), "accepted")
+            self.assertEqual(recover(self.db, 2, old), "duplicate")
+            self.assertTrue(reconcile(self.db)["matched"])
+
+    def test_audit_persistence(self):
+        with TestClient(create_app(self.path)) as c:
+            seen = c.get("/api/state").json()
+            i = seen["incidents"][0]["id"]
+            r = c.post(
+                "/api/investigate",
+                json={"incident": i, "question": "nonpersisted-input"},
+                headers={"X-Transit": "console"},
+            )
+            self.assertEqual(r.status_code, 200)
+        with TestClient(create_app(self.path)) as c:
+            entries = c.get("/api/investigations").json()
+            self.assertEqual(entries[0]["incident"], i)
+            recorded = c.get("/api/investigations/1")
+            self.assertEqual(recorded.json(), r.json())
+            self.assertNotIn("nonpersisted-input", recorded.text)
+            self.assertEqual(c.get("/api/investigations/2").status_code, 404)

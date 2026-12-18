@@ -92,7 +92,9 @@ def snapshot(db):
         raise HTTPException(503, "Waiting for a committed batch")
     run = db.execute("select * from runs order by first_offset desc limit 1").fetchone()
     return dict(
-        worker=bool(db.execute("select 1 from heartbeat where pulse>unixepoch()-30").fetchone()),
+        worker=bool(
+            db.execute("select 1 from heartbeat where pulse>unixepoch()-30").fetchone()
+        ),
         mode=db.execute("select mode from runtime").fetchone()[0],
         run=dict(run) if run else None,
         balance=reconcile(db),
@@ -253,6 +255,27 @@ def create_app(path=None):
             db.execute("update checkpoint set speed=?,profile=?", (c.speed, c.profile))
             return snapshot(db)
 
+    @app.get("/api/investigations")
+    def history():
+        with transaction():
+            return [
+                dict(r)
+                for r in db.execute("""select id,tick,incident,created,mode,json_extract(report,'$.answer') answer
+                from investigation_log order by id desc limit 30""")
+            ]
+
+    @app.get("/api/investigations/{entry}")
+    def previous(entry: int):
+        with transaction():
+            if not 0 < entry < 2**63:
+                raise HTTPException(404, "Unknown report")
+            row = db.execute(
+                "select report from investigation_log where id=?", (entry,)
+            ).fetchone()
+            if not row:
+                raise HTTPException(404, "Report expired or unavailable")
+            return json.loads(row[0])
+
     @app.post("/api/investigate")
     def ask(q: Question):
         with transaction():
@@ -320,7 +343,25 @@ def create_app(path=None):
                 samples=samples,
                 baseline=baseline,
             )
-            return dict(result, timeline=timeline)
+            result.update(timeline=timeline, tick=m["tick"], incident=q.incident)
+            # Persist the evidence snapshot, never free-form operator prompts.
+            with transaction(True):
+                cursor = db.execute(
+                    "insert into investigation_log(tick,incident,mode,report) values(?,?,?,?)",
+                    (
+                        m["tick"],
+                        q.incident,
+                        result["mode"],
+                        json.dumps(result, allow_nan=False),
+                    ),
+                )
+                db.execute(
+                    "delete from investigation_log where id<=?",
+                    (cursor.lastrowid - 200,),
+                )
+            return result
+        except sqlite3.Error:
+            raise
         except Exception as exc:
             log.warning(
                 json.dumps({"event": "provider_failure", "type": type(exc).__name__})
@@ -346,11 +387,18 @@ def create_app(path=None):
                     (s["tick"], a.incident),
                 )
             else:
+                if db.execute("select 1 from outbox limit 1").fetchone():
+                    raise HTTPException(
+                        409, "Finish the pending ingestion batch before recovery"
+                    )
                 if a.offset != s["offset"] or s["speed"]:
                     raise HTTPException(
                         409, "Pause and review the current checkpoint first"
                     )
-                repair_positions(db)
+                if not repair_positions(db):
+                    raise HTTPException(
+                        409, "No eligible missing GPS records at this checkpoint"
+                    )
             return snapshot(db)
 
     dist = Path(__file__).resolve().parents[1] / "frontend/dist"

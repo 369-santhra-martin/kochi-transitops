@@ -36,6 +36,10 @@ CREATE VIEW IF NOT EXISTS serving AS SELECT g.*,s.p95_delay,s.occupancy,
  CASE WHEN s.route IS NULL THEN 'SQL' ELSE 'Spark' END AS engine,
  COALESCE(s.events,g.events) AS verified_events, COALESCE(s.lag_sum,g.lag_sum) AS verified_lag, COALESCE(s.delay_sum,g.delay_sum) AS verified_delay
  FROM gold g LEFT JOIN spark_gold s USING(start,route);
+CREATE TABLE IF NOT EXISTS investigation_log(
+ id INTEGER PRIMARY KEY, tick INTEGER NOT NULL, incident INTEGER,
+ created TEXT DEFAULT CURRENT_TIMESTAMP, mode TEXT, report TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS recovered_duplicates(offset INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS audit(tick INTEGER, action TEXT, target INTEGER);
 """
 
@@ -153,14 +157,18 @@ def recover(db, offset, raw):
         "UPDATE dlq SET corrected=? WHERE offset=? AND corrected IS NULL", (raw, offset)
     ).rowcount:
         raise ValueError("unknown or recovered offset")
-    return promote(db, e, raw)
+    outcome = promote(db, e, raw)
+    if outcome == "duplicate":
+        db.execute("INSERT INTO recovered_duplicates VALUES(?)", (offset,))
+    return outcome
 
 
 def repair_positions(db):
     """Only recover missing longitude on known seed-71 simulated vehicles."""
     repaired = 0
     with db:
-        db.execute("BEGIN IMMEDIATE") if not db.in_transaction else None
+        if not db.in_transaction:
+            db.execute("BEGIN IMMEDIATE")
         for i, raw in db.execute(
             "SELECT offset, raw FROM dlq JOIN bronze USING(offset) WHERE corrected IS NULL AND reason='rejected'"
         ):
@@ -172,11 +180,20 @@ def repair_positions(db):
                 not isinstance(e, dict)
                 or e.get("lon") is not None
                 or not str(e.get("event_id")).startswith("71:")
+                or type(e.get("event_sec")) is not int
+                or not isinstance(e.get("vehicle_id"), str)
                 or e.get("vehicle_id") not in {v["id"] for v in FLEET}
             ):
                 continue
             v = next(v for v in FLEET if v["id"] == e["vehicle_id"])
-            e["lon"] = vehicle(v, (e["event_sec"] - BASE) // 30)["lon"]
+            original = vehicle(v, (e["event_sec"] - BASE) // 30)
+            if original["event_id"] != e["event_id"]:
+                continue
+            e["lon"] = original["lon"]
+            try:
+                valid(e)
+            except (ValueError, KeyError, TypeError, OverflowError):
+                continue
             recover(db, i, encode(e))
             db.execute(
                 "INSERT INTO audit VALUES(?,'restore GPS',?)", (state(db)["tick"], i)
@@ -276,11 +293,12 @@ def expire(db, ticks):
     if ticks < 120:
         raise ValueError("retain at least an hour")
     cut = state(db)["tick"] - ticks
-    if cut <= 0:
+    if cut < 0:
         return
     cutoff = BASE + cut * 30
     db.create_function("digest", 1, digest)
     db.execute("delete from timeline where tick<=?", (cut,))
+    db.execute("delete from investigation_log where tick<=?", (cut,))
     db.execute("delete from incidents where last_seen<=? and status='closed'", (cut,))
     db.execute("update silver set raw=NULL where ts<=? and raw is not null", (cutoff,))
     db.execute(
@@ -303,6 +321,9 @@ def reconcile(db):
     pending = db.execute("select count(*) from dlq where corrected is null").fetchone()[
         0
     ]
+    recovered_duplicates = db.execute(
+        "select count(*) from recovered_duplicates"
+    ).fetchone()[0]
     bronze = sum(counts.values())
     errors = db.execute("""with facts as (select ts/300*300 start,route,count(*) n,sum(lag) lag_sum,sum(delay) delay_sum from silver group by 1,2)
       select count(*) from facts f full outer join serving s using(start,route)
@@ -317,7 +338,7 @@ def reconcile(db):
         errors=errors,
         matched=bronze
         == state(db)["offset"]
-        == silver + pending + counts.get("duplicate", 0)
+        == silver + pending + counts.get("duplicate", 0) + recovered_duplicates
         and silver == gold
         and not errors,
     )
