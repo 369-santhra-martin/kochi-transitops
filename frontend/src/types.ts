@@ -60,6 +60,9 @@ export type Data = {
     pending: number;
     errors: number;
     matched: boolean;
+    reasons: string[];
+    invalid_spark: boolean;
+    last_failure: string | null;
   };
   challenge: {
     cases: number;

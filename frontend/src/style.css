@@ -10,7 +10,7 @@
   --purple: #a7a8f5;
   --gold: #f4b66d;
   --red: #f68f96;
-  --muted: #9ab0b5;
+  --muted: #b3c9cc;
   --aside: 211px;
   --gap: 19px;
   color-scheme: dark;
@@ -1323,5 +1323,135 @@ input::placeholder {
   .worker {
     order: 4;
     width: 100%;
+  }
+}
+.quality,
+.engine,
+.hypothesis summary small {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 7px;
+  background: #203e43;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.quality.ok {
+  background: #193d37;
+}
+.engine {
+  color: #d4d4ff;
+}
+.quality-alert {
+  border: 1px solid #a87744;
+  background: #302921;
+  color: #ffdbaf;
+  border-radius: 14px;
+  padding: 16px 20px;
+  overflow-wrap: anywhere;
+}
+.quality-alert p {
+  margin: 6px 0 0;
+  color: #f7e7cf;
+}
+caption {
+  text-align: left;
+  padding: 10px 20px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+  width: min(100%, 75vw);
+}
+td,
+th {
+  padding: 12px 14px;
+  font-variant-numeric: tabular-nums;
+}
+td:nth-child(n + 3),
+th:nth-child(n + 3) {
+  text-align: right;
+}
+td:first-child,
+th:first-child {
+  padding-left: 20px;
+}
+td:last-child,
+th:last-child {
+  padding-right: 20px;
+}
+td:nth-child(2) {
+  font-weight: 600;
+}
+tbody tr:nth-child(even) {
+  background: #12282e;
+}
+tbody tr.filtered,
+tbody tr:hover {
+  background: #1b393e;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.review .observations summary {
+  font-weight: 650;
+  color: #e6f3f4;
+}
+.observations p + p {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.hypothesis summary small {
+  display: table;
+  margin-top: 6px;
+  color: #f4b66d;
+  background: #372e23;
+}
+.hypothesis summary small[data-level="Moderate"] {
+  color: #8de4c1;
+  background: #183a35;
+}
+.hypothesis summary small[data-level="Disputed"] {
+  color: #f68f96;
+  background: #39252c;
+}
+.hypothesis[open] .counter {
+  color: #f4b66d;
+}
+.hypothesis summary,
+.observations summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
+.hypothesis[open] {
+  border-left: 2px solid #a7a8f5;
+  padding: 0 0 10px 12px;
+}
+@media (max-width: 1080px) {
+  aside.show {
+    width: min(300px, 86vw);
+    padding: 20px 16px;
+    box-shadow: 12px 0 36px #0004;
+  }
+  .logo button {
+    margin-left: auto;
+  }
+  nav button {
+    min-height: 44px;
+  }
+  .bottom {
+    margin-top: auto;
+  }
+}
+@media (max-width: 620px) {
+  .architecture header {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-block: 12px;
+  }
+  .quality {
+    font-size: 11px;
+  }
+  td,
+  th {
+    padding: 13px 11px;
   }
 }

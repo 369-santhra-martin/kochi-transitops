@@ -241,7 +241,7 @@ export function Network({ d }: { d: Data }) {
                       points={points.join(" ")}
                       fill="none"
                       stroke={colors[m]}
-                      strokeWidth="3.6"
+                      strokeWidth={current?.route_id === id ? 6 : 3.6}
                       strokeDasharray={m === "water" ? "9 6" : undefined}
                       strokeLinejoin="round"
                     />
@@ -286,6 +286,9 @@ export function Network({ d }: { d: Data }) {
                 <g
                   key={v.vehicle_id}
                   className="marker"
+                  opacity={
+                    current && current.route_id !== v.route_id ? 0.45 : 1
+                  }
                   tabIndex={0}
                   role="button"
                   aria-label={v.vehicle_id}
@@ -373,7 +376,10 @@ export function Network({ d }: { d: Data }) {
             <b style={{ color: colors[current.mode] }}>
               {current.vehicle_id} · {names[current.mode]}
             </b>
-            <p>{d.routes[current.route_id][1]}</p>
+            <p>
+              <b style={{ color: colors[current.mode] }}>{current.route_id}</b>{" "}
+              · {d.routes[current.route_id][1]}
+            </p>
             <div className="loadbar">
               <span
                 style={{

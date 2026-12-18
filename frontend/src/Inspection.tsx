@@ -88,8 +88,16 @@ export function Architecture({ d }: { d: Data }) {
     <section className="panel architecture">
       <header>
         <h2>Processing path</h2>
-        <small className={b.matched ? "ok" : "warn"}>
-          {b.matched ? "● Reconciled" : "Check totals"}
+        <small
+          className={
+            b.matched && !b.last_failure ? "ok quality" : "warn quality"
+          }
+        >
+          {!b.matched
+            ? "Check failed"
+            : b.last_failure
+              ? "Refresh rejected"
+              : "● Reconciled"}
         </small>
       </header>
       <div className="nodes">
@@ -115,7 +123,11 @@ export function Architecture({ d }: { d: Data }) {
         <span>
           Silver {fmt(b.silver)} · Gold {fmt(b.gold)}
         </span>
-        <small>{b.errors} window mismatches</small>
+        <small>
+          {b.errors
+            ? b.errors + " failed checks"
+            : fmt(d.spark_windows) + " Spark windows"}
+        </small>
       </footer>
     </section>
   );
@@ -154,13 +166,17 @@ export function Evidence({ r, d }: { r: Report; d: Data }) {
       )}
       <div className="evidenceGrid">
         <section>
-          <b>Observations</b>
-          {Object.entries(v.observations).map(([k, x]) => (
-            <p key={k}>
-              {v.verified.includes(k) && <CheckCircle2 size={14} />} {x}
-            </p>
-          ))}
-          {!Object.keys(v.observations).length && <p>No verified anomaly.</p>}
+          <details className="observations" open>
+            <summary>
+              Observations · {Object.keys(v.observations).length}
+            </summary>
+            {Object.entries(v.observations).map(([k, x]) => (
+              <p key={k}>
+                {v.verified.includes(k) && <CheckCircle2 size={14} />} {x}
+              </p>
+            ))}
+            {!Object.keys(v.observations).length && <p>No verified anomaly.</p>}
+          </details>
         </section>
         <section>
           <b>Competing explanations</b>
@@ -168,13 +184,15 @@ export function Evidence({ r, d }: { r: Report; d: Data }) {
             <details key={h.id} className="hypothesis">
               <summary>
                 {h.label}
-                <small>{h.confidence} confidence</small>
+                <small data-level={h.confidence}>
+                  ● {h.confidence} confidence
+                </small>
               </summary>
               <b>Supporting evidence</b>
               {h.refs.map((k) => (
                 <p key={k}>{v.observations[k]}</p>
               ))}
-              <b>Counterevidence</b>
+              <b className="counter">Counterevidence</b>
               <p>
                 {h.counter.join(" ") ||
                   "No conflicting measurement in this sample."}

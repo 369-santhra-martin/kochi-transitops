@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  X,
   LayoutDashboard,
   ChartNoAxesCombined,
   Workflow,
@@ -532,15 +533,19 @@ function History({ d }: { d: Data }) {
         aria-label="Route results"
       >
         <table>
+          <caption>
+            Delay measures service against schedule. Lag measures telemetry
+            delivery. Load is weighted by capacity.
+          </caption>
           <thead>
             <tr>
               {[
                 "IST",
                 "Corridor",
                 "Events",
-                "Mean delay",
-                "Mean lag",
-                "Lag change",
+                "Service delay",
+                "Telemetry lag",
+                "Δ mean lag",
                 "P95 delay",
                 "Load",
                 "Source",
@@ -551,7 +556,7 @@ function History({ d }: { d: Data }) {
           </thead>
           <tbody>
             {rows.map((w) => (
-              <tr key={w.route + w.start}>
+              <tr className={route ? "filtered" : ""} key={w.route + w.start}>
                 <td>{clock(w.start)}</td>
                 <td style={{ color: colors[d.routes[w.route][0]] }}>
                   {w.route} · {d.routes[w.route][1]}
@@ -569,7 +574,9 @@ function History({ d }: { d: Data }) {
                 <td>
                   {w.occupancy == null ? "—" : fmt(w.occupancy * 100) + "%"}
                 </td>
-                <td>{w.engine}</td>
+                <td>
+                  <span className="engine">{w.engine}</span>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -807,6 +814,19 @@ function App() {
   const [open, toggle] = useState(false);
   const [busy, wait] = useState(false);
   const version = useRef(0);
+  const menu = useRef<HTMLButtonElement>(null);
+  const closeMenu = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    closeMenu.current?.focus();
+    const desktop = window.matchMedia("(min-width: 1081px)");
+    const reset = () => toggle(false);
+    desktop.addEventListener("change", reset);
+    return () => {
+      desktop.removeEventListener("change", reset);
+      menu.current?.focus();
+    };
+  }, [open]);
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -894,11 +914,12 @@ function App() {
       {open && (
         <button
           className="shade"
-          aria-label="Close navigation"
+          tabIndex={-1}
+          aria-label="Dismiss menu"
           onClick={() => toggle(false)}
         />
       )}
-      <aside className={open ? "show" : ""}>
+      <aside id="navigation" className={open ? "show" : ""}>
         <div className="logo">
           <svg width="37" height="37" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="12" fill="#8de4c1" />
@@ -911,6 +932,14 @@ function App() {
           <div>
             Kochi<span>TransitOps</span>
           </div>
+          <button
+            ref={closeMenu}
+            className="mobile icon"
+            aria-label="Close navigation"
+            onClick={() => toggle(false)}
+          >
+            <X />
+          </button>
         </div>
         <nav>
           {pageNames.map((p, i) => {
@@ -953,9 +982,12 @@ function App() {
           </div>
         </div>
       </aside>
-      <main>
+      <main inert={open}>
         <div className="heading">
           <button
+            ref={menu}
+            aria-controls="navigation"
+            aria-expanded={open}
             aria-label="Open navigation"
             className="mobile icon"
             onClick={() => toggle(true)}
@@ -1010,6 +1042,26 @@ function App() {
             {actionError}
             <button onClick={() => showError("")}>Dismiss</button>
           </div>
+        )}
+        {(!d.balance.matched || d.balance.last_failure) && (
+          <section className="quality-alert" role="alert">
+            <b>
+              {d.balance.invalid_spark
+                ? "Spark values hidden · SQL fallback"
+                : !d.balance.matched
+                  ? "Reconciliation failed"
+                  : "Spark refresh rejected · previous data retained"}
+            </b>
+            {d.balance.reasons.map((reason) => (
+              <p key={reason}>{reason}</p>
+            ))}
+            {d.balance.last_failure && (
+              <p>
+                {d.balance.last_failure}. Check the source window and rerun the
+                Spark refresh.
+              </p>
+            )}
+          </section>
         )}
         {page === "Overview" && (
           <>
