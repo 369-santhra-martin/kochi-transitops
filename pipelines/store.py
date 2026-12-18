@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS timeline(tick INTEGER PRIMARY KEY, metrics TEXT, runt
 CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, code TEXT, opened INTEGER, last_seen INTEGER, status TEXT, metrics TEXT);
 CREATE TABLE IF NOT EXISTS runtime(id INTEGER PRIMARY KEY,mode TEXT NOT NULL);
 INSERT OR IGNORE INTO runtime VALUES(1,'offline');
+CREATE TABLE IF NOT EXISTS heartbeat(id INTEGER PRIMARY KEY, pulse INTEGER);
 CREATE TABLE IF NOT EXISTS outbox(offset INTEGER PRIMARY KEY,tick INTEGER,profile TEXT,raw TEXT);
 CREATE TABLE IF NOT EXISTS runs(first_offset INTEGER PRIMARY KEY, last_offset INTEGER, tick INTEGER, received INTEGER, beam_ok INTEGER, rejects INTEGER, elapsed_ms REAL);
 CREATE TABLE IF NOT EXISTS spark_gold(start INTEGER,route TEXT,events INTEGER,lag_sum INTEGER,delay_sum INTEGER,p95_delay INTEGER,occupancy REAL,PRIMARY KEY(start,route));

@@ -41,6 +41,35 @@ export type Incident = {
   severity: string;
 };
 export type Data = {
+  worker: boolean;
+  mode: string;
+  run: null | {
+    first_offset: number;
+    last_offset: number;
+    received: number;
+    beam_ok: number;
+    rejects: number;
+    elapsed_ms: number;
+  };
+  spark_windows: number;
+  balance: {
+    bronze: number;
+    silver: number;
+    gold: number;
+    pending: number;
+    errors: number;
+    matched: boolean;
+  };
+  challenge: {
+    cases: number;
+    detection: number;
+    negative_cases: number;
+    false_positives: number;
+    abstention_matches: number;
+    hypotheses: number;
+    references: number;
+    supported: number;
+  };
   base: number;
   state: {
     speed: number;
@@ -63,6 +92,10 @@ export type Data = {
     events: number;
     delay_sum: number;
     lag_sum: number;
+    p95_delay: number | null;
+    occupancy: number | null;
+    engine: string;
+    lag_change: number | null;
   }[];
   audit: { tick: number; action: string; target: number }[];
   evaluation: {
@@ -76,6 +109,8 @@ export type Data = {
   assistant: string;
 };
 export type Report = {
+  review: Review;
+  timeline: { tick: number; runtime: number; delay: number; lag: number }[];
   answer: string;
   mode: string;
   latency_ms: number;
@@ -93,3 +128,12 @@ export const clock = (s: number) =>
 export const fmt = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 export const timestamp = (d: Data, t: number) => clock(d.base + t * 30);
+export type Review = {
+  observations: Record<string, string>;
+  verified: string[];
+  hypotheses: { id: string; label: string; refs: string[]; check: string }[];
+  abstain: boolean;
+  reason: string | null;
+  recommendation: string;
+  selection?: string;
+};

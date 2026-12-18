@@ -31,6 +31,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./style.css";
 import { Data, Incident, Report, colors, timestamp, clock, fmt } from "./types";
+import { Architecture, Evidence } from "./Inspection";
 import { Network } from "./Network";
 const pages = {
   Overview: LayoutDashboard,
@@ -109,11 +110,39 @@ function Line({
   const low = Math.min(...values),
     high = Math.max(...values),
     range = high - low || 1;
-  const x = (i: number) => (i * 500) / (values.length - 1);
+  const x = (i: number) => (i * 500) / Math.max(1, values.length - 1);
   const y = (v: number) => (high === low ? 51 : 92 - ((v - low) / range) * 83);
   const pts = values.map((v, i) => x(i) + "," + y(v)).join(" ");
   return (
-    <div className={mini ? "spark" : "plot"}>
+    <div
+      className={mini ? "spark" : "plot"}
+      role={mini ? undefined : "slider"}
+      aria-label={mini ? undefined : "Inspect data point"}
+      tabIndex={mini ? undefined : 0}
+      aria-valuemin={mini ? undefined : 1}
+      aria-valuemax={mini ? undefined : values.length}
+      aria-valuenow={mini ? undefined : index < 0 ? values.length : index + 1}
+      aria-valuetext={
+        mini ? undefined : labels.at(index) + " " + values.at(index) + unit
+      }
+      onFocus={() => hover(values.length - 1)}
+      onBlur={() => hover(-1)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          hover(
+            Math.min(
+              values.length - 1,
+              Math.max(
+                0,
+                (index < 0 ? values.length - 1 : index) +
+                  (e.key === "ArrowLeft" ? -1 : 1),
+              ),
+            ),
+          );
+        }
+      }}
+    >
       {!mini && (
         <div className="axis">
           {[high, low + range / 2, low].map((v, i) => (
@@ -416,11 +445,12 @@ function Pipeline({
   nav: Nav;
   full?: boolean;
 }) {
+  if (full) return <Architecture d={d} />;
   const lag = d.series.at(-1)!.max_lag_seconds;
   const stages = [
     ["Ingestion", Radio, d.state.offset, "messages"],
-    ["Bronze", HardDrive, d.state.offset, "raw rows"],
-    ["Silver", Database, d.gold, "valid events"],
+    ["Bronze", HardDrive, d.balance.bronze, "raw rows"],
+    ["Silver", Database, d.balance.silver, "valid events"],
     ["Gold", Layers3, d.gold, "aggregated"],
   ] as const;
   return (
@@ -461,25 +491,66 @@ function Pipeline({
   );
 }
 function History({ d }: { d: Data }) {
+  const [route, setRoute] = useState("");
+  const [span, setSpan] = useState(60);
+  const rows = d.windows.filter(
+    (w) => (!route || route === w.route) && w.start > d.state.high - span * 60,
+  );
+
   return (
     <section className="panel">
       <header>
         <h2>Route performance</h2>
-        <small>Five-minute windows · IST</small>
+        <div className="choices">
+          <select
+            aria-label="History route"
+            value={route}
+            onChange={(e) => setRoute(e.target.value)}
+          >
+            <option value="">All routes</option>
+            {Object.keys(d.routes).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <select
+            aria-label="History interval"
+            value={span}
+            onChange={(e) => setSpan(+e.target.value)}
+          >
+            {[15, 30, 60].map((t) => (
+              <option value={t} key={t}>
+                {t} min
+              </option>
+            ))}
+          </select>
+        </div>
       </header>
-      <div className="scroll">
+      <div
+        className="scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Route results"
+      >
         <table>
           <thead>
             <tr>
-              {["Start", "Corridor", "Events", "Mean delay", "Mean lag"].map(
-                (h) => (
-                  <th key={h}>{h}</th>
-                ),
-              )}
+              {[
+                "IST",
+                "Corridor",
+                "Events",
+                "Mean delay",
+                "Mean lag",
+                "Lag change",
+                "P95 delay",
+                "Load",
+                "Source",
+              ].map((h) => (
+                <th key={h}>{h}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {d.windows.map((w) => (
+            {rows.map((w) => (
               <tr key={w.route + w.start}>
                 <td>{clock(w.start)}</td>
                 <td style={{ color: colors[d.routes[w.route][0]] }}>
@@ -488,10 +559,22 @@ function History({ d }: { d: Data }) {
                 <td>{w.events}</td>
                 <td>{fmt(w.delay_sum / w.events)} s</td>
                 <td>{fmt(w.lag_sum / w.events)} s</td>
+                <td>
+                  {w.lag_change == null
+                    ? "—"
+                    : fmt(Math.abs(w.lag_change) < 0.05 ? 0 : w.lag_change) +
+                      " s"}
+                </td>
+                <td>{w.p95_delay == null ? "—" : w.p95_delay + " s"}</td>
+                <td>
+                  {w.occupancy == null ? "—" : fmt(w.occupancy * 100) + "%"}
+                </td>
+                <td>{w.engine}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        {!rows.length && <p className="empty">No windows in this interval.</p>}
       </div>
     </section>
   );
@@ -559,7 +642,12 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
           {d.assistant === "gemini" ? "Gemini · ADK" : "Offline · Rule-based"}
         </small>
       </header>
-      <div className="thread">
+      <div
+        className="thread"
+        tabIndex={0}
+        role="region"
+        aria-label="Investigation conversation"
+      >
         {!history.length && !busy && (
           <div className="empty">
             <Sparkles />
@@ -575,6 +663,7 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
               {r.mode} · {r.latency_ms} ms ·{" "}
               {r.tokens === null ? "No token data" : r.tokens + " tokens"}
             </small>
+            <Evidence d={d} r={r} />
             <details>
               <summary>Evidence & tool trace ({r.trace.length})</summary>
               {r.findings.map((f) => (
@@ -603,6 +692,7 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
       </div>
       <div className="prompts">
         {[
+          "Compare hypotheses",
           "Summarise all signals",
           "Show evidence",
           "Has this happened before?",
@@ -646,6 +736,16 @@ function App() {
   const [open, toggle] = useState(false);
   const [busy, wait] = useState(false);
   const version = useRef(0);
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        toggle(false);
+        confirm(undefined);
+      }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
   const nav: Nav = (p, i) => {
     select(i);
     setPage(p);
@@ -741,7 +841,11 @@ function App() {
           <small>{profiles[s.profile]}</small>
           <div className="ok">
             <i />
-            {s.speed ? "Running · " + s.speed + "×" : "Paused"}
+            {d.mode === "integrated" && !d.worker
+              ? "Worker idle"
+              : s.speed
+                ? "Running · " + s.speed + "×"
+                : "Paused"}
           </div>
         </div>
       </aside>
@@ -830,6 +934,12 @@ function App() {
         {page === "Pipelines" && (
           <>
             <Pipeline d={d} nav={nav} full />
+            {d.mode === "integrated" && !d.worker && (
+              <p role="status">
+                Viewing the last committed batch. Playback settings apply when
+                the external worker resumes.
+              </p>
+            )}
             <div className="grid equal">
               <Trend d={d} field="max_lag_seconds" />
               <Summary
@@ -910,6 +1020,16 @@ function App() {
               <Trend d={d} field="ms" />
             </div>
             <section className="panel pad">
+              <h2>Offline evidence checks</h2>
+              <p>
+                Detection {d.challenge.detection}/{d.challenge.cases} ·
+                Supported references {d.challenge.supported}/
+                {d.challenge.references} · Hypothesis sets{" "}
+                {d.challenge.hypotheses}/{d.challenge.cases} · Abstention
+                decisions {d.challenge.abstention_matches}/{d.challenge.cases} ·
+                False alarms {d.challenge.false_positives}/
+                {d.challenge.negative_cases} negative cases
+              </p>
               <h2>How to read these results</h2>
               <p>
                 Ten synthetic cases exercise boundary values and combined
@@ -926,8 +1046,9 @@ function App() {
             <section className="panel pad">
               <h2>Simulation controls</h2>
               <p>
-                One step advances 30 simulated seconds. At 1× this takes four
-                seconds. Changes apply on the next step.
+                {d.mode === "integrated"
+                  ? "The external worker applies changes between batches. Playback selects the number of 30-second steps in each batch. Start the worker in follow mode for continuous updates."
+                  : "One step advances 30 simulated seconds. At 1× this takes four seconds. Changes apply on the next step."}
               </p>
               <h3>Playback</h3>
               <div className="choices">
@@ -959,6 +1080,7 @@ function App() {
               rows={[
                 ["Source", "Synthetic · seed 71"],
                 ["Storage", "SQLite"],
+                ["Processing", d.mode],
                 ["Assistant", d.assistant],
                 ["Time zone", "Asia/Kolkata"],
               ]}
@@ -971,7 +1093,21 @@ function App() {
         )}
         {modal && (
           <div className="overlay">
-            <section role="dialog" aria-modal="true" className="panel pad">
+            <section
+              role="dialog"
+              aria-label="Review action"
+              onKeyDown={(e) => {
+                if (e.key === "Tab") {
+                  e.preventDefault();
+                  const buttons = e.currentTarget.querySelectorAll("button");
+                  buttons[
+                    document.activeElement === buttons[0] ? 1 : 0
+                  ].focus();
+                }
+              }}
+              aria-modal="true"
+              className="panel pad"
+            >
               <h2>
                 {modal.incident
                   ? "Acknowledge INC-" + modal.incident + "?"

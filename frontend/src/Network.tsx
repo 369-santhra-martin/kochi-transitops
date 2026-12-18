@@ -133,7 +133,27 @@ export function Network({ d }: { d: Data }) {
     <section
       className={"panel network " + (large ? "expanded" : "")}
       onKeyDown={(e) => {
-        if (e.key === "Escape") expand(false);
+        if (e.key === "Escape") {
+          if (selected) pick("");
+          else expand(false);
+        }
+        if (z > 1 && e.key.startsWith("Arrow")) {
+          e.preventDefault();
+          const [dx, dy] = (
+            {
+              ArrowLeft: [45, 0],
+              ArrowRight: [-45, 0],
+              ArrowUp: [0, 45],
+              ArrowDown: [0, -45],
+            } as Record<string, number[]>
+          )[e.key];
+          const clamp = (n: number, max: number) =>
+            Math.min(max, Math.max(-max, n));
+          move([
+            clamp(pan[0] + dx, 450 * (z - 1)),
+            clamp(pan[1] + dy, 250 * (z - 1)),
+          ]);
+        }
       }}
     >
       <header>
@@ -184,7 +204,10 @@ export function Network({ d }: { d: Data }) {
           onPointerMove={(e) => {
             if (drag.current) {
               const [x, y, a, b] = drag.current;
-              const k = 900 / e.currentTarget.clientWidth;
+              const k = Math.max(
+                900 / e.currentTarget.clientWidth,
+                500 / e.currentTarget.clientHeight,
+              );
               const clamp = (n: number, m: number) =>
                 Math.min(m, Math.max(-m, n));
               move([
@@ -203,7 +226,10 @@ export function Network({ d }: { d: Data }) {
             {Object.entries(d.routes).map(
               ([id, [m, , points]]) =>
                 active.includes(m) && (
-                  <g key={id}>
+                  <g
+                    key={id}
+                    opacity={current && current.route_id !== id ? 0.34 : 1}
+                  >
                     <polyline
                       points={points.join(" ")}
                       fill="none"
@@ -266,11 +292,15 @@ export function Network({ d }: { d: Data }) {
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => pick(v.vehicle_id)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") pick(v.vehicle_id);
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      pick(v.vehicle_id);
+                    }
                   }}
                   style={{
                     transform: `translate(${v.x}px,${v.y}px)`,
-                    transitionDuration: 3.9 / (d.state.speed || 1) + "s",
+                    transitionDuration:
+                      (d.state.speed ? 3.8 / d.state.speed : 0) + "s",
                   }}
                 >
                   <title>
@@ -344,6 +374,14 @@ export function Network({ d }: { d: Data }) {
               {current.vehicle_id} · {names[current.mode]}
             </b>
             <p>{d.routes[current.route_id][1]}</p>
+            <div className="loadbar">
+              <span
+                style={{
+                  width: (100 * current.passengers) / current.capacity + "%",
+                  background: colors[current.mode],
+                }}
+              />
+            </div>
             {current.kind === "arrival" ? "At" : "Next"} {current.stop} ·{" "}
             {clock(current.eta)} IST
             <br />
@@ -351,6 +389,20 @@ export function Network({ d }: { d: Data }) {
             delay
             <br />
             {current.lat.toFixed(4)}° N, {current.lon.toFixed(4)}° E
+            <details>
+              <summary>Route details</summary>
+              <p>{d.routes[current.route_id][3].join(" → ")}</p>
+              {
+                vehicles.filter((v) => v.route_id === current.route_id).length
+              }{" "}
+              reporting ·{" "}
+              {
+                vehicles.filter(
+                  (v) => v.route_id === current.route_id && v.delay > 180,
+                ).length
+              }{" "}
+              delayed
+            </details>
           </div>
         )}
       </div>

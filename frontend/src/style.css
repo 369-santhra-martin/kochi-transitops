@@ -1045,3 +1045,174 @@ input::placeholder {
     animation: none !important;
   }
 }
+.nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 13px;
+  padding: 22px;
+}
+.nodes button {
+  display: grid;
+  text-align: left;
+  justify-content: start;
+  gap: 9px;
+  position: relative;
+  padding: 16px 12px;
+  background: #142b31;
+}
+.nodes button svg {
+  color: var(--purple);
+  width: 22px;
+  height: 22px;
+}
+.nodes button[aria-pressed="true"],
+.nodes button:hover {
+  background: #193a39;
+  border-color: var(--mint);
+}
+.nodes button[aria-pressed="true"] svg {
+  color: var(--mint);
+}
+.nodes strong {
+  font-size: 24px;
+}
+.nodes small {
+  font-size: 11px;
+}
+.stageinfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 22px 18px;
+}
+.stageinfo b,
+.stageinfo svg {
+  color: var(--mint);
+  flex: none;
+}
+.review {
+  margin: 15px 0;
+  font-size: 13px;
+}
+.evidenceGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.review section {
+  background: #0e2025;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.review section p {
+  margin: 7px 0 0;
+}
+.review section svg {
+  color: var(--mint);
+  vertical-align: middle;
+}
+.review .chronology {
+  margin-bottom: 12px;
+}
+.chronology small {
+  margin-left: 15px;
+}
+.chronology > div {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+  margin-top: 8px;
+}
+.chronology button {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  min-width: 0;
+  height: 48px;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 3px;
+}
+.chronology button span {
+  width: 100%;
+  border-radius: 3px;
+  opacity: 0.65;
+}
+.chronology button[aria-pressed="true"],
+.chronology button:hover {
+  border-color: var(--mint);
+}
+.chronology button[aria-pressed="true"] span {
+  opacity: 1;
+}
+.loadbar {
+  width: 100%;
+  border-radius: 5px;
+  height: 5px;
+  background: #395157;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.loadbar span {
+  height: 100%;
+  display: block;
+}
+.popup {
+  max-width: min(300px, 80%);
+  max-height: 90%;
+  overflow: auto;
+}
+.popup summary {
+  font-size: 12px;
+}
+:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+@media (max-width: 1080px) {
+  aside:not(.show) {
+    visibility: hidden;
+  }
+}
+@media (max-width: 620px) {
+  .nodes {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    padding: 12px;
+  }
+  .stageinfo {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+  .evidenceGrid {
+    grid-template-columns: 1fr;
+  }
+  .chronology small {
+    display: block;
+    margin: 6px 0;
+  }
+  .panel:has(table) header {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  .popup {
+    font-size: 12px;
+  }
+  .chat article {
+    padding-bottom: 8px;
+  }
+}
+.nodes button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  width: 9px;
+  border-top: 2px dotted #609a90;
+}
+@media (max-width: 950px) {
+  .nodes button:not(:last-child)::after {
+    display: none;
+  }
+}

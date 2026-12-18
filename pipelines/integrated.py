@@ -114,6 +114,7 @@ def commit(db, processed, received, start, retention=2880):
                 round((time.perf_counter() - start) * 1000),
             ),
         )
+        db.execute("update checkpoint set profile=?",(s["profile"],))
         db.execute("delete from outbox")
         expire(db, retention)
         result = reconcile(db)
@@ -193,6 +194,8 @@ def main():
     a = p.parse_args()
     with closing(open_store(a.db)) as db:
         while True:
+            if a.follow:
+                with db: db.execute("insert or replace into heartbeat values(1,unixepoch())")
             s = state(db)
             if not a.follow or s["speed"]:
                 n = a.ticks if s["tick"] < 0 or not a.follow else s["speed"]
