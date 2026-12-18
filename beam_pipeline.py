@@ -1,6 +1,8 @@
 """Bounded text or streaming Pub/Sub. Each pane is a cumulative upsert per corridor/window."""
 
-import argparse, json
+import argparse
+import json
+
 import apache_beam as beam
 from apache_beam.options.pipeline_options import PipelineOptions
 from apache_beam.transforms.window import FixedWindows

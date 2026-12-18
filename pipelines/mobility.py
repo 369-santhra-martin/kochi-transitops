@@ -105,6 +105,7 @@ def fleet():
 
 
 FLEET = fleet()
+BY_ID = {v["id"]: v for v in FLEET}
 
 
 def vehicle(v, tick, profile="mixed", seed=71):
@@ -183,15 +184,22 @@ def batch(tick, profile="mixed", seed=71):
 
 
 def valid(e):
-    from stream_engine import parse
     import json
+
+    from stream_engine import parse
 
     parse(json.dumps(e))
     if (
         e["mode"] not in MODES
         or ROUTES[e["route_id"]][0] != e["mode"]
         or not isinstance(e["vehicle_id"], str)
-        or not e["vehicle_id"]
+        or BY_ID[e["vehicle_id"]]["route"] != e["route_id"]
+        or BY_ID[e["vehicle_id"]]["capacity"] != e["capacity"]
+        or any(
+            type(e[k]) is not int or not 0 <= e[k] <= 2**31 - 1
+            for k in ("delay", "passengers", "capacity")
+        )
+        or any(type(e[k]) not in (int, float) for k in ("lat", "lon"))
         or not -90 <= e["lat"] <= 90
         or not -180 <= e["lon"] <= 180
         or not 0 <= e["passengers"] <= e["capacity"]

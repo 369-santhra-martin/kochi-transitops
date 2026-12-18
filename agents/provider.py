@@ -1,8 +1,8 @@
 """Optional, explicit opt-in only. A model can prioritise evidence but cannot mutate state."""
 
 import asyncio
-import os
 import json
+import os
 
 
 async def run(model, question, trace):

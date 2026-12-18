@@ -123,10 +123,10 @@ def main():
             )
             try:
                 for _ in range(80):
-                    if proc.poll() != None:
+                    if proc.poll() is not None:
                         raise RuntimeError("server failed")
                     try:
-                        with urlopen(root) as r:
+                        with urlopen(root):
                             break
                     except OSError:
                         time.sleep(0.1)

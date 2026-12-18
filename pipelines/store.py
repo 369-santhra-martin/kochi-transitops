@@ -3,13 +3,15 @@
 import json
 import sqlite3
 import time
-from pipelines.mobility import BASE, ROUTES, FLEET, batch, valid, vehicle
+
 from agents.investigation import detect
+from pipelines.mobility import BASE, FLEET, ROUTES, batch, valid, vehicle
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS checkpoint(id INTEGER PRIMARY KEY, offset INTEGER, high INTEGER, tick INTEGER, profile TEXT, speed INTEGER);
 INSERT OR IGNORE INTO checkpoint VALUES(1,0,NULL,-1,'mixed',1);
 CREATE TABLE IF NOT EXISTS bronze(offset INTEGER PRIMARY KEY, raw TEXT, status TEXT);
+CREATE INDEX IF NOT EXISTS status_counts ON bronze(status);
 CREATE TABLE IF NOT EXISTS dlq(offset INTEGER PRIMARY KEY, reason TEXT, corrected TEXT);
 CREATE TABLE IF NOT EXISTS dim_route(route TEXT PRIMARY KEY, mode TEXT, corridor TEXT);
 CREATE TABLE IF NOT EXISTS dim_vehicle(vehicle TEXT PRIMARY KEY, route TEXT, capacity INTEGER);
@@ -76,7 +78,7 @@ def append(db, offset, lines):
     s = state(db)
     cursor = s["offset"]
     high = s["high"]
-    if offset > cursor:
+    if not 0 <= offset <= cursor:
         raise ValueError("offset gap")
     counts = dict(accepted=0, duplicate=0, rejected=0, late=0, replayed=0)
     for i, raw in enumerate(lines, offset):
@@ -92,7 +94,11 @@ def append(db, offset, lines):
             status = "rejected"
         else:
             t = e["event_sec"]
-            if high is not None and t // 300 * 300 + 300 <= high - 120:
+            if db.execute(
+                "SELECT 1 FROM silver WHERE event_id=?", (e["event_id"],)
+            ).fetchone():
+                status = "duplicate"
+            elif high is not None and t // 300 * 300 + 300 <= high - 120:
                 status = "late"
             else:
                 status = promote(db, e, raw)
@@ -108,6 +114,19 @@ def append(db, offset, lines):
 
 def recover(db, offset, raw):
     e = valid(json.loads(raw))
+    source = db.execute("SELECT raw FROM bronze WHERE offset=?", (offset,)).fetchone()
+    if not source:
+        raise ValueError("unknown offset")
+    try:
+        original = json.loads(source[0])
+    except ValueError:
+        original = None
+    if (
+        isinstance(original, dict)
+        and original.get("event_id")
+        and original["event_id"] != e["event_id"]
+    ):
+        raise ValueError("event identity changed")
     if not db.execute(
         "UPDATE dlq SET corrected=? WHERE offset=? AND corrected IS NULL", (raw, offset)
     ).rowcount:

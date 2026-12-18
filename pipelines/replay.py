@@ -1,10 +1,11 @@
 """Generate NDJSON, replay an archive, or exercise Pub/Sub on loopback."""
 
 import argparse
-from contextlib import closing
-from pathlib import Path
 import os
 import time
+from contextlib import closing
+from pathlib import Path
+
 from pipelines.store import append, batch, encode, open_store, recover, state
 
 
@@ -19,8 +20,8 @@ def generate(start, count, pace, seed):
 
 
 def roundtrip(db, lines):
-    from google.cloud import pubsub_v1
     from google.api_core.exceptions import AlreadyExists
+    from google.cloud import pubsub_v1
 
     os.environ["PUBSUB_EMULATOR_HOST"] = "127.0.0.1:8681"
     publisher = pubsub_v1.PublisherClient()

@@ -1,8 +1,9 @@
 """Evidence-constrained investigation. Only vetted text can become a recommendation."""
 
-from investigator import RULES
 import re
 import time
+
+from investigator import RULES
 
 # signal, comparison, threshold, title, severity, hypothesis, check
 BOOK = {
@@ -72,7 +73,21 @@ def detect(m):
 
 
 def retrieve(query, candidates):
-    tokens = lambda text: set(re.findall("[a-z]+", text.lower()))
+    def tokens(text):
+        return set(re.findall("[a-z]+", text.lower())) - {
+            "a",
+            "the",
+            "and",
+            "or",
+            "in",
+            "to",
+            "on",
+            "is",
+            "of",
+            "this",
+            "may",
+        }
+
     return sorted(
         candidates,
         key=lambda code: len(tokens(query) & tokens(" ".join([code, *BOOK[code][3:]]))),
@@ -121,7 +136,8 @@ def investigate(metrics, history, logs, question, focus=None, provider=None):
         trace.extend(events)
     findings = []
     for code in ranked:
-        field, _, limit, title, severity, hypothesis, check = BOOK[code]
+        field, _, limit = BOOK[code][:3]
+        title, severity, hypothesis, check = docs[code]
         unit = (
             " s"
             if field in ("delay", "max_lag_seconds")
@@ -129,7 +145,16 @@ def investigate(metrics, history, logs, question, focus=None, provider=None):
             if field == "load"
             else ""
         )
-        evidence = f"{metrics.get(field + '_route', 'Network')} · {field.replace('_', ' ')} = {metrics[field]}{unit} (limit {limit}{unit})"
+        label = {
+            "max_lag_seconds": "peak ingest lag",
+            "delay": "service delay",
+            "load": "occupancy",
+            "parse_errors": "rejected rows",
+            "duplicates": "repeated events",
+        }.get(field, field)
+        evidence = f"{metrics.get(field + '_route', 'Network')} · {label} reached {metrics[field]}{unit} against a limit of {limit}{unit}"
+        if field == "source_heartbeat":
+            evidence = "The source heartbeat is missing"
         count = sum(h["code"] == code for h in previous)
         findings.append(
             dict(
@@ -152,7 +177,13 @@ def investigate(metrics, history, logs, question, focus=None, provider=None):
         elif re.search(r"fix|resolve|action|next|recommend", question, re.I):
             answer = f"{f['check']} Evidence: {f['evidence']}. No corrective action has been applied."
         elif re.search(r"log|evidence|quality", question, re.I):
-            answer = f"{f['evidence']}. Operational log: {logs}. Quality checks: {trace[1]['result']}."
+            times = [l["runtime"] for l in logs if "runtime" in l]
+            timing = (
+                f" Recent batches took {min(times):.1f}–{max(times):.1f} ms."
+                if times
+                else ""
+            )
+            answer = f"{f['evidence']}.{timing} The batch contained {metrics['parse_errors']} invalid and {metrics['duplicates']} duplicate messages."
         elif re.search("all|summary", question, re.I):
             answer = " ".join(
                 f["title"] + " — " + f["evidence"] + "." for f in findings

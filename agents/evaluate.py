@@ -1,8 +1,9 @@
 """Held-out combinations and boundary cases, separate from the movement generator."""
 
 import statistics
-from synthetic import findings
+
 from agents.investigation import investigate
+from synthetic import findings
 
 
 def cases():
@@ -86,6 +87,7 @@ def evaluate(provider=None):
 
 if __name__ == "__main__":
     import sys
+
     from agents.provider import gemini
 
     print(evaluate(gemini if "--live" in sys.argv else None))

@@ -9,16 +9,18 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
 from agents.evaluate import evaluate
 from agents.investigation import BOOK, investigate
 from agents.provider import gemini
-from pipelines.mobility import BASE, ROUTES, PROFILES
-from pipelines.store import open_store, advance, state, repair_positions
+from pipelines.mobility import BASE, PROFILES, ROUTES
+from pipelines.store import advance, open_store, repair_positions, state
 
 log = logging.getLogger("uvicorn.error")
 
