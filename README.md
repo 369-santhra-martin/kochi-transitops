@@ -29,13 +29,19 @@ For a container, build with `docker build -t kochi-local:dev .` and run with `do
 3. Choose Missing GPS, resume until a record fails validation, then open Data quality. Pause and review the repair. Approval reconstructs missing longitude from the seed, writes an audit row and promotes the corrected record once. Bronze counts and historical observations retain original failures.
 4. Compare the last hour in Analytics. The latest five-minute bucket can be incomplete. On-time means a delay at or below 180 seconds. Delay incidents require over 300 seconds, crowding over 92% occupancy and freshness over 120 seconds of ingest lag.
 
+## Integrated pipeline
+
+[Architecture and recovery diagrams](docs/architecture.md) · [Integrated dashboard](docs/integrated.png) · [Mobile investigation](docs/mobile-investigation.png)
+
+Follow the [integrated run instructions](docs/runners.md#integrated-console) to process synthetic messages through the local Pub/Sub emulator, Beam and Spark. Check Pipelines for reconciliation and the source of each route window. An idle worker leaves the latest committed batch available for inspection. Settings queue changes for continuous playback.
+
 ## Architecture
 
 - **frontend/src** contains the React and TypeScript views, inline SVG charts and custom schematic map. No map API, CDN or real GPS is involved.
-- **backend/api.py** owns a local simulation loop. GET /api/state returns the last 120 observations, 60 recent windows and up to 60 incidents. POST /api/control changes future ticks. POST /api/investigate is read-only. POST /api/approve records acknowledgement or performs a checkpoint-bound repair. JSON requests require the X-Transit header set to console. The host allowlist and same-origin controls are for an isolated workspace. There is no multi-user authentication.
+- **backend/api.py** runs the simulator by default and reads external batches in integrated mode. GET /api/state returns the last 120 observations, 60 recent windows and up to 60 incidents. POST /api/control changes future ticks. POST /api/investigate saves a report for retrieval from Investigation history. POST /api/approve records acknowledgement or performs a checkpoint-bound repair. JSON requests require the X-Transit header set to console. The host allowlist and same-origin controls are for an isolated workspace. There is no multi-user authentication.
 - **pipelines** separates seeded telemetry from storage and replay. A SQLite transaction covers the offset, Bronze envelope, deduplicated Silver movement fact, Gold route window and incident timeline. The shared dimensions are dim_route and dim_vehicle. Latency is measured from synthetic ingest and event timestamps. Wall-clock processing time is a different metric.
-- **agents** ranks applicable runbooks by token overlap, retrieves preceding incidents and operational evidence, and renders reviewed hypotheses. The local assistant handles bounded intents and follows the selected incident. The optional four-stage ADK workflow calls tools and selects a priority from allowed findings. Model prose never triggers writes. See the [runner guide](docs/runners.md) for the evaluation boundary.
-- **dags**, **dataform** and **gcp** contain the daily backfill, warehouse graph and private infrastructure templates. The console runs against local SQLite independently of those optional runners.
+- **agents** ranks applicable runbooks by token overlap, retrieves preceding incidents and operational evidence, and renders reviewed hypotheses. The local assistant handles bounded intents and follows the selected incident. The optional seven-stage ADK workflow calls tools and selects a priority from allowed findings. Model prose never triggers writes. See the [runner guide](docs/runners.md) for the evaluation boundary.
+- **dags**, **dataform** and **gcp** contain the daily backfill, warehouse graph and private infrastructure templates. Airflow can refresh Spark results in the same SQLite store used by the console.
 
 ## Tests
 
@@ -43,6 +49,8 @@ For a container, build with `docker build -t kochi-local:dev .` and run with `do
 python -m unittest discover -v
 python workflow.py
 python -m agents.evaluate
+python -m agents.challenge --seed 718197
+python -m tests.holdout
 python -m tests.performance
 python -m pip install playwright
 # Only if Chromium is unavailable in the workspace

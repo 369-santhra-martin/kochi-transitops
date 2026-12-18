@@ -35,6 +35,27 @@ The first exercise uses the dedicated offline subscription. Use a fresh emulator
 
 For a separately authorised Dataflow project the entry point accepts --subscription, --output and --dead-letter-topic as full resource names, plus Beam runner options including --setup_file ./setup.py. A GCP-enabled Beam SDK, staging bucket, private workers, least-privilege identity and enabled services would be required. No cloud launch is part of these checks.
 
+## Integrated console
+
+Build the frontend and install the base requirements as described in README. Set up the Beam environment and emulator above and Spark environment below. Use an unused database path for the initial 120-tick run.
+
+```sh
+work/beam/bin/python -m pipelines.integrated --db work/live.db --ticks 120
+SPARK_LOCAL_IP=127.0.0.1 PYSPARK_PYTHON=$PWD/work/spark/bin/python PYSPARK_SUBMIT_ARGS='--master local[2] --conf spark.ui.enabled=false pyspark-shell' work/spark/bin/python -m pipelines.gold --db work/live.db
+TRANSIT_MODE=integrated TRANSIT_DB=work/live.db python -m uvicorn backend.api:app --host 127.0.0.1 --port 8770
+```
+
+From another terminal, check the fixed batch before changing playback.
+
+```sh
+npm install --prefix work/axe axe-core@4.10.3
+python -m tests.console --axe
+python -m tests.lifecycle
+work/beam/bin/python -m pipelines.integrated --db work/live.db --follow
+```
+
+Follow mode applies pause and 1, 2 or 4 ticks per batch between commits. Stop with Ctrl+C. A graceful exit clears the heartbeat. A crash can take 30 seconds to show as idle. Restart with the same path to finish pending work before a queued pause. Rerun the Spark command for changed windows. A bounded invocation adds another batch even when continuous playback is paused.
+
 ## Spark and Airflow
 
 ```sh
@@ -53,7 +74,12 @@ export AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags PYTHONPATH=$PWD
 export TRANSIT_PARTITIONS=$PWD/work/partitions
 mkdir -p "$TRANSIT_PARTITIONS"
 work/air/bin/airflow db migrate
-work/air/bin/airflow dags test kochi_mobility 2026-03-19
+export TRANSIT_SPARK_PYTHON=$PWD/work/spark/bin/python
+# Set TRANSIT_SERVING_DB to the absolute path of an initialized integrated store to refresh it too.
+work/air/bin/airflow dags test kochi_mobility 2026-03-21
+# Only after approving the synthetic GPS repair for this date
+work/air/bin/airflow dags test kochi_mobility 2026-03-21 --conf '{"approve_repair_for":"2026-03-21"}'
+work/air/bin/airflow dags test kochi_mobility 2026-03-21
 ```
 
 The daily DAG selects the UTC interval start, replays 2,880 ticks into a date-specific file, reconciles all three layers with a 99% acceptance floor and then checks the legacy benchmark. Repeat a logical date to verify replay. For historical dates use the Airflow backfill interface with one active run and shared persistent storage. Automatic catchup is disabled.
@@ -77,6 +103,6 @@ work/adk/bin/python -m tests.adk_local
 python -m agents.evaluate
 ```
 
-The local ADK test uses a scripted BaseLlm with the real in-memory runner. Triage calls the metrics and quality tool, evidence retrieves history and logs, cause consults the runbooks, and resolution returns structured categories and a priority. Validation requires the full observed set, valid priority and all tool calls. The assistant renders reviewed text. Unsupported output fails closed. The offline mode implements lexical retrieval and intent-specific templates.
+The local ADK test uses a scripted BaseLlm with the real in-memory runner. Seven stages cover triage, evidence retrieval, hypotheses, comparison, cause review, recommendations and structured resolution. Four tools supply metrics, history, observations and runbooks. Validation requires the full observed set, valid priority and all tool calls. The assistant renders reviewed text. Unsupported output fails closed. The offline mode implements lexical retrieval and intent-specific templates.
 
 Gemini requires an explicit TRANSIT_MODEL value of gemini, GEMINI_MODEL beginning with gemini- and GOOGLE_API_KEY injected at runtime by a secret manager. Keep secrets out of Git, logs, browser storage, build arguments and the container image. The API environment would also need the ADK SDK. The optional --live evaluation sends evidence to the provider and can consume quota. Do not enable without separate authorisation and zero-cost verification. The evaluator reports exact-set accuracy, median latency and SDK token totals when available. The model sees shortlisted categories, so this measures grounded selection, not independent diagnostic discovery.
