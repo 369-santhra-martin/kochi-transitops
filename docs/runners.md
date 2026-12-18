@@ -106,3 +106,14 @@ python -m agents.evaluate
 The local ADK test uses a scripted BaseLlm with the real in-memory runner. Seven stages cover triage, evidence retrieval, hypotheses, comparison, cause review, recommendations and structured resolution. Four tools supply metrics, history, observations and runbooks. Validation requires the full observed set, valid priority and all tool calls. The assistant renders reviewed text. Unsupported output fails closed. The offline mode implements lexical retrieval and intent-specific templates.
 
 Gemini requires an explicit TRANSIT_MODEL value of gemini, GEMINI_MODEL beginning with gemini- and GOOGLE_API_KEY injected at runtime by a secret manager. Keep secrets out of Git, logs, browser storage, build arguments and the container image. The API environment would also need the ADK SDK. The optional --live evaluation sends evidence to the provider and can consume quota. Do not enable without separate authorisation and zero-cost verification. The evaluator reports exact-set accuracy, median latency and SDK token totals when available. The model sees shortlisted categories, so this measures grounded selection, not independent diagnostic discovery.
+
+## Recovering a rejected Spark refresh
+
+Pause continuous ingestion and wait for the current batch to commit. Inspect the Pipelines warning or the API fields `balance.reasons` and `balance.last_failure`. Check the vehicle capacities, Silver timestamps, duplicate keys and route counts for the affected interval. Recompute from Silver using the integrated Spark environment. The example covers the first simulated hour. Replace the UTC epoch bounds for other windows. The end is exclusive and a job covers at most one day.
+
+```sh
+SPARK_LOCAL_IP=127.0.0.1 PYSPARK_PYTHON=$PWD/work/spark/bin/python PYSPARK_SUBMIT_ARGS='--master local[2] --conf spark.ui.enabled=false pyspark-shell' work/spark/bin/python -m pipelines.gold --db work/live.db --start 1773804600 --end 1773808200
+python -m unittest tests.test_integrated
+```
+
+An explicit interval includes previously published windows that have no new events. Confirm the warning clears, reconciliation succeeds and the affected rows show Spark. If a retry still fails, keep the prior snapshot and review the reported mismatch before enabling playback.

@@ -35,6 +35,12 @@ For a container, build with `docker build -t kochi-local:dev .` and run with `do
 
 Follow the [integrated run instructions](docs/runners.md#integrated-console) to process synthetic messages through the local Pub/Sub emulator, Beam and Spark. Check Pipelines for reconciliation and the source of each route window. An idle worker leaves the latest committed batch available for inspection. Settings queue changes for continuous playback.
 
+### Reading the route table
+
+Service delay compares operation with the schedule. Telemetry lag measures delivery time. Load uses total passengers divided by total observed capacity. Select a vehicle to highlight its route or filter Analytics by corridor. Expand an investigation to compare support, counterevidence and confidence.
+
+A rejected refresh keeps the previous valid results. If stored analytics fail verification, the console hides the suspect Spark fields and displays a [quality warning](docs/quality-alert.png). See the [validation contract](docs/architecture.md#quality-contract-for-route-windows) and [recovery steps](docs/runners.md#recovering-a-rejected-spark-refresh).
+
 ## Architecture
 
 - **frontend/src** contains the React and TypeScript views, inline SVG charts and custom schematic map. No map API, CDN or real GPS is involved.
