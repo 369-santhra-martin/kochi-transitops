@@ -1,4 +1,4 @@
-# Kochi TransitOps v0.6 — local prototype
+# Kochi TransitOps — local prototype
 
 Goal: GCP data engineering with AI-assisted incident diagnosis. Current implementation is a free, offline SQLite/Python prototype, NOT a live transit service or completed GCP deployment.
 
