@@ -57,7 +57,7 @@ def to_bytes(line):
     return line.encode()
 
 
-def transform(lines):
+def transform(lines, early_count=None):
     from apache_beam.transforms import trigger
 
     parsed = lines | beam.ParDo(Parse()).with_outputs("rejects", main="valid")
@@ -66,7 +66,10 @@ def transform(lines):
         parsed.valid
         | beam.WindowInto(
             FixedWindows(300),
-            trigger=trigger.AfterWatermark(late=trigger.AfterCount(1)),
+            trigger=trigger.AfterWatermark(
+                early=trigger.AfterCount(early_count) if early_count else None,
+                late=trigger.AfterCount(1),
+            ),
             allowed_lateness=120,
             accumulation_mode=trigger.AccumulationMode.ACCUMULATING,
         )
@@ -94,12 +97,14 @@ def main():
         if a.subscription:
             lines = (
                 pipeline
-                | beam.io.ReadFromPubSub(subscription=a.subscription)
+                | beam.io.ReadFromPubSub(
+                    subscription=a.subscription, timestamp_attribute="event_ms"
+                )
                 | beam.Map(decode)
             )
         else:
             lines = pipeline | beam.io.ReadFromText(a.input)
-        totals, rejects = transform(lines)
+        totals, rejects = transform(lines, early_count=2 if a.subscription else None)
         for rows, name, topic in [
             (totals, "counts", a.output),
             (rejects, "rejects", a.dead_letter_topic),

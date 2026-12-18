@@ -1,9 +1,11 @@
 """Generate NDJSON, replay an archive, or exercise Pub/Sub on loopback."""
 
 import argparse
+import json
 import os
 import time
 from contextlib import closing
+from itertools import batched
 from pathlib import Path
 
 from pipelines.store import append, batch, encode, open_store, recover, state
@@ -36,22 +38,42 @@ def roundtrip(db, lines):
         sub.create_subscription(name=subscription, topic=topic)
     except AlreadyExists:
         pass
-    futures = [publisher.publish(topic, line.encode()) for line in lines]
-    for f in futures:
-        f.result(timeout=15)
-    remaining = len(futures)
-    while remaining:
-        items = sub.pull(
-            subscription=subscription, max_messages=remaining, timeout=15
-        ).received_messages
-        if not items:
-            raise RuntimeError("incomplete emulator delivery")
-        with db:
-            append(db, state(db)["offset"], [m.message.data.decode() for m in items])
-        sub.acknowledge(subscription=subscription, ack_ids=[m.ack_id for m in items])
-        remaining -= len(items)
-    publisher.stop()
-    sub.close()
+    try:
+        # Bound memory for long archives and paced stdin. The local consumer
+        # owns this subscription and acknowledges only committed batches.
+        for chunk in batched(lines, 36):
+            futures = []
+            for line in chunk:
+                try:
+                    sec = json.loads(line)["event_sec"]
+                    attributes = (
+                        {"event_ms": str(sec * 1000)} if type(sec) is int else {}
+                    )
+                except (KeyError, TypeError, ValueError):
+                    attributes = {}
+                futures.append(publisher.publish(topic, line.encode(), **attributes))
+            for f in futures:
+                f.result(timeout=15)
+            remaining = len(futures)
+            while remaining:
+                items = sub.pull(
+                    subscription=subscription, max_messages=remaining, timeout=15
+                ).received_messages
+                if not items:
+                    raise RuntimeError("incomplete emulator delivery")
+                with db:
+                    append(
+                        db,
+                        state(db)["offset"],
+                        [m.message.data.decode() for m in items],
+                    )
+                sub.acknowledge(
+                    subscription=subscription, ack_ids=[m.ack_id for m in items]
+                )
+                remaining -= len(items)
+    finally:
+        publisher.stop()
+        sub.close()
 
 
 def main():
