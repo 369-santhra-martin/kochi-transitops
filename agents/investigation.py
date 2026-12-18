@@ -3,6 +3,7 @@
 import re
 import time
 
+from agents.evidence import analyse, verify
 from investigator import RULES
 
 # signal, comparison, threshold, title, severity, hypothesis, check
@@ -95,7 +96,17 @@ def retrieve(query, candidates):
     )
 
 
-def investigate(metrics, history, logs, question, focus=None, provider=None):
+def investigate(
+    metrics,
+    history,
+    logs,
+    question,
+    focus=None,
+    provider=None,
+    *,
+    samples=None,
+    baseline=None,
+):
     start = time.perf_counter()
     trace = []
 
@@ -103,10 +114,17 @@ def investigate(metrics, history, logs, question, focus=None, provider=None):
         trace.append(dict(tool=name, result=data))
         return data
 
-    signals = detect(tool("pipeline_metrics", metrics))
+    samples = (samples or [])[:6]
+    history = history[:30]
+    logs = logs[:8]
+    review = analyse(metrics, baseline or [], samples, logs)
+    tool("pipeline_metrics", metrics)
+    signals = [] if review["missing"] else detect(metrics)
+    tool("event_samples", samples)
+    tool("hypothesis_comparison", review.copy())
     tool(
         "quality_checks",
-        {k: metrics[k] for k in ("duplicates", "parse_errors", "max_lag_seconds")},
+        {k: metrics.get(k) for k in ("duplicates", "parse_errors", "max_lag_seconds")},
     )
     previous = tool("incident_history", history)
     tool("operational_log", logs)
@@ -117,6 +135,9 @@ def investigate(metrics, history, logs, question, focus=None, provider=None):
     usage = None
     if provider:
         decision, usage, events = provider(question, trace)
+        if isinstance(decision, dict) and "comparison" in decision:
+            decision = decision.copy()
+            verify(review, decision.pop("comparison"))
         if not isinstance(decision, dict) or set(decision) != {
             "categories",
             "priority",
@@ -188,7 +209,15 @@ def investigate(metrics, history, logs, question, focus=None, provider=None):
             answer = " ".join(
                 f["title"] + " — " + f["evidence"] + "." for f in findings
             )
+    if review["missing"] or review["conflicts"]:
+        answer = "I cannot verify a diagnosis. " + review["reason"]
+    elif review["shifts"] and not findings:
+        answer = " ".join(review["observations"].values()) + " " + review["reason"]
+    if re.search(r"compare|root cause|certain|confidence", question, re.I):
+        answer = review["reason"] or "No root cause is proven."
+        answer += " " + review["recommendation"]
     return dict(
+        review=review,
         mode="offline rules" if not provider else "model assisted",
         findings=findings,
         answer=answer,

@@ -19,7 +19,7 @@ class Scripted(BaseLlm):
             part = types.Part.from_function_call(name=next(iter(tools)), args={})
         else:
             part = types.Part(
-                text='{"categories":["freshness_breach"],"priority":"freshness_breach"}'
+                text='{"comparison":{"hypothesis":null,"references":[],"abstain":true},"categories":["freshness_breach"],"priority":"freshness_breach"}'
             )
         yield LlmResponse(content=types.Content(role="model", parts=[part]))
 
@@ -30,5 +30,5 @@ def scripted(q, trace):
 
 if __name__ == "__main__":
     result = investigate(list(cases())[1][0], [], [], "why", provider=scripted)
-    assert len(result["trace"]) == 8
-    print(result["trace"][-3:])
+    assert len(result["trace"]) == 11
+    print(result["trace"][-4:])

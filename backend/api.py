@@ -18,7 +18,9 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from agents.challenge import benchmark
 from agents.evaluate import evaluate
+from agents.evidence import samples_for
 from agents.investigation import BOOK, investigate
 from agents.provider import gemini
 from pipelines.mobility import BASE, PROFILES, ROUTES
@@ -102,6 +104,7 @@ def snapshot(db):
         routes=ROUTES,
         incidents=incidents,
         evaluation=evaluation,
+        challenge=challenge,
         assistant=os.getenv("TRANSIT_MODEL", "offline"),
         counts=dict(db.execute("select status,count(*) from bronze group by status")),
         pending=db.execute(
@@ -123,6 +126,7 @@ def snapshot(db):
 
 
 evaluation = evaluate()
+challenge = benchmark()
 
 
 def create_app(path=None):
@@ -289,15 +293,33 @@ def create_app(path=None):
                     (m["tick"],),
                 )
             )
+            samples = samples_for(db, BASE + m["tick"] * 30)
+            baseline = [
+                json.loads(r[0])
+                for r in db.execute(
+                    "select metrics from timeline where tick<? order by tick desc limit 40",
+                    (m["tick"],),
+                )
+            ]
+            timeline = [
+                dict(r)
+                for r in db.execute(
+                    "select tick,runtime,json_extract(metrics,'$.delay') as delay,json_extract(metrics,'$.max_lag_seconds') as lag from timeline where tick between ? and ? order by tick desc limit 12",
+                    (min(before, m["tick"] - 4), m["tick"]),
+                )
+            ][::-1]
         try:
-            return investigate(
+            result = investigate(
                 m,
                 history,
                 logs,
                 q.question,
                 focus,
                 gemini if os.getenv("TRANSIT_MODEL") == "gemini" else None,
+                samples=samples,
+                baseline=baseline,
             )
+            return dict(result, timeline=timeline)
         except Exception as exc:
             log.warning(
                 json.dumps({"event": "provider_failure", "type": type(exc).__name__})
