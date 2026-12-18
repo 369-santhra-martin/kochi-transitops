@@ -233,3 +233,30 @@ class Integrated(unittest.TestCase):
                 )
                 publish(self.db, valid, starts)
                 self.assertEqual(client.get("/api/state").json()["spark_windows"], 5)
+
+    def test_discrete_percentile_and_capacity_bounds(self):
+        for _ in range(10):
+            advance(self.db)
+        with self.db:
+            self.db.execute("update silver set passengers=0")
+            self.db.execute(
+                "update silver set passengers=(select capacity from dim_vehicle v where v.vehicle=silver.vehicle) where route='M1'"
+            )
+        rows = expected(self.db)
+        starts = [rows[0][0]]
+        valid = []
+        for r in rows:
+            delays = [
+                x[0]
+                for x in self.db.execute(
+                    "select delay from silver where route=? order by delay", (r[1],)
+                )
+            ]
+            p95 = delays[(95 * len(delays) + 99) // 100 - 1]
+            valid.append((*r[:5], p95, r[6]))
+        self.assertEqual({r[6] for r in valid}, {0.0, 1.0})
+        publish(self.db, valid, starts)
+        self.assertNotEqual(rows, valid)
+        with self.assertRaisesRegex(ValueError, "rank tolerance"):
+            publish(self.db, rows, starts)
+        self.assertTrue(reconcile(self.db)["matched"])

@@ -7,7 +7,9 @@ from collections import defaultdict
 def validate(db, rows, starts):
     if (
         not starts
-        or any(type(s) is not int or s % 300 or not 0 <= s < 2**63 for s in starts)
+        or any(
+            type(s) is not int or s % 300 or not 0 <= s < 2**63 - 300 for s in starts
+        )
         or len(set(starts)) != len(starts)
     ):
         raise ValueError("Expected distinct five-minute UTC window starts")
@@ -26,13 +28,19 @@ def validate(db, rows, starts):
         if not isinstance(row, (tuple, list)) or len(row) != 7:
             raise ValueError("Expected seven Spark columns")
         start, route, n, lag, delay, p95, load = row
-        if (
-            any(type(x) is not int or x < 0 for x in (start, n, lag, delay, p95))
-            or type(route) is not str
+        for field, value in (
+            ("window start", start),
+            ("count", n),
+            ("telemetry lag", lag),
+            ("service delay", delay),
+            ("service delay P95", p95),
         ):
-            raise ValueError(
-                "Invalid route or negative/missing integer window, count, lag, delay or P95"
-            )
+            if type(value) is not int or value < 0:
+                raise ValueError(
+                    f"Expected nonnegative integer {field} for {route} at {start}"
+                )
+        if type(route) is not str or not route:
+            raise ValueError(f"Missing or invalid route at {start}")
         key = start, route
         if key in seen:
             raise ValueError(f"Duplicate route window {key}")

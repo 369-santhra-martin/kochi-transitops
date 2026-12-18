@@ -30,6 +30,8 @@ def main():
             | (
                 F.col("lon").cast("double").between(-180, 180)
                 & F.col("lat").cast("double").between(-90, 90)
+                & (F.col("capacity") > 0)
+                & (F.col("delay") >= 0)
                 & F.col("passengers").between(0, F.col("capacity"))
             )
         )
@@ -56,7 +58,11 @@ def main():
         .agg(
             F.count("*").alias("events"),
             F.avg(F.col("ingest_sec") - F.col("event_sec")).alias("avg_lag_s"),
-            F.avg(F.col("passengers") / F.col("capacity")).alias("mean_occupancy"),
+            F.avg("delay").alias("avg_delay_s"),
+            (
+                F.sum("passengers")
+                / F.sum(F.when(F.col("passengers").isNotNull(), F.col("capacity")))
+            ).alias("mean_occupancy"),
             F.expr("percentile_approx(delay,0.95)").alias("p95_delay"),
         )
         .write.mode("errorifexists")
