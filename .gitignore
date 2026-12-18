@@ -11,3 +11,13 @@ dist/
 *.db-*
 .terraform/
 *.tfstate*
+.env.*
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+*.tfvars
+*.sqlite*
+*.egg-info/
+build/
+.playwright/

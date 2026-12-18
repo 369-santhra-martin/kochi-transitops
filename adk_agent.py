@@ -7,15 +7,15 @@ def build_agent(tools):
     model=os.environ.get('GEMINI_MODEL')
     if not model or not os.environ.get('GOOGLE_API_KEY'): raise RuntimeError('Set GEMINI_MODEL and GOOGLE_API_KEY first; verify free quota.')
     from google.adk.agents import Agent
-    return Agent(name='portfolio_agent',model=model,instruction=INSTRUCTION,tools=tools)
+    return Agent(name='transitops_agent',model=model,instruction=INSTRUCTION,tools=tools)
 
 async def execute(agent):
     from google.adk.runners import Runner
     from google.adk.sessions import InMemorySessionService
     from google.genai import types
     sessions=InMemorySessionService()
-    await sessions.create_session(app_name='portfolio_demo',user_id='demo',session_id='one')
-    runner=Runner(agent=agent,app_name='portfolio_demo',session_service=sessions)
+    await sessions.create_session(app_name='transitops_demo',user_id='demo',session_id='one')
+    runner=Runner(agent=agent,app_name='transitops_demo',session_service=sessions)
     text=[]; trace=[]
     msg=types.Content(role='user',parts=[types.Part(text='Investigate the supplied demo evidence and report findings.')])
     async for event in runner.run_async(user_id='demo',session_id='one',new_message=msg):
