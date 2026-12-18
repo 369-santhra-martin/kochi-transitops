@@ -804,6 +804,19 @@ function Chat({ d, incident }: { d: Data; incident?: Incident }) {
     </section>
   );
 }
+function qualityMessage(text: string) {
+  return text.replace(
+    /\b(1\d{9})\b/g,
+    (_, epoch) =>
+      new Date(Number(epoch) * 1000).toLocaleString("en-GB", {
+        timeZone: "Asia/Kolkata",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }) + " IST",
+  );
+}
 function App() {
   const [d, refresh] = useState<Data>();
   const [page, setPage] = useState<Page>("Overview");
@@ -1053,12 +1066,12 @@ function App() {
                   : "Spark refresh rejected · previous data retained"}
             </b>
             {d.balance.reasons.map((reason) => (
-              <p key={reason}>{reason}</p>
+              <p key={reason}>{qualityMessage(reason)}</p>
             ))}
-            {d.balance.last_failure && (
+            {d.balance.last_failure && !d.balance.invalid_spark && (
               <p>
-                {d.balance.last_failure}. Check the source window and rerun the
-                Spark refresh.
+                {qualityMessage(d.balance.last_failure)}. Check the source
+                window and rerun the Spark refresh.
               </p>
             )}
           </section>
