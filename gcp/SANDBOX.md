@@ -1,12 +1,31 @@
-# First cloud integration test (no billing required if eligible for BigQuery Sandbox)
+# No-billing warehouse validation
 
-This is a manual batch-load and read-only SQL smoke test, **not** a Dataflow, Spark, streaming, ADK or Vertex deployment. Never enable billing solely to run this test.
+The local preparation requires no account. In the repository run
 
-1. Sign into https://console.cloud.google.com/bigquery and select/create a personal sandbox project. Confirm billing is disabled. If Sandbox is not available, stop.
-2. The `cloud_sample/` directory already contains a generated JSONL file, a JSON schema and expected results. Recreate with `python cloud_export.py` if desired.
-3. Create a US multi-region dataset named `transitops_demo` in the sandbox. Use a fresh demo dataset; do not replace existing data.
-4. Create table `events` from Upload, select `cloud_sample/data.jsonl`, format newline-delimited JSON, use the explicit schema from `cloud_sample/schema.json` (Edit as text). If using Cloud Shell with authenticated bq installed and these files uploaded, the equivalent is `bq --location=US load --source_format=NEWLINE_DELIMITED_JSON transitops_demo.events cloud_sample/data.jsonl cloud_sample/schema.json`. Run once against an empty table; repeating an append load duplicates rows.
-5. Run `gcp/sandbox_verify.sql` in the same default project. Compare returned numeric values with `cloud_sample/expected.json`. Save query result and bytes processed. No need to share credentials.
-6. Delete the demo table/dataset when finished. Sandbox quotas/expiration apply. Check actual eligibility at https://cloud.google.com/bigquery/docs/sandbox.
+```sh
+python -m gcp.sandbox --output work/sandbox
+(cd dataform && npm ci && npx --no-install dataform compile)
+```
 
-No cloud execution was possible in the build environment. A successful cloud smoke test must be recorded before claiming BigQuery execution on a resume.
+The generator caps the export at 120 ticks, validates the projection against local Silver, and emits explicit schema, NDJSON, a single-partition SELECT and expected route totals. It partitions on UTC load day to avoid expiration of old simulated event dates. Only the date literal syntax and table reference are adapted for SQLite. Upload bytes measure file size, not query cost. Dataform compilation is local. The managed incremental graph uses MERGE, which is unsupported in Sandbox. The SELECT reproduces the relevant deduplication, validation and aggregation without DML or streaming inserts.
+
+## Optional account boundary
+
+Only proceed with separate authorisation and an eligible project showing **Sandbox** with no billing account. Sign in directly at https://console.cloud.google.com/bigquery and check https://cloud.google.com/bigquery/docs/sandbox for current eligibility, quotas and expiration. Stop on any payment, API activation or billing prompt. No credentials belong in this repository or chat. A qualifying Sandbox has no charge within its limits. A billed project can charge for queries, storage and compute and is outside this workflow.
+
+1. Use a new US dataset transitops_check in the confirmed Sandbox. Stop if the name exists. With an already authenticated bq CLI in that project, the equivalent batch path is below. Verify project selection first. Do not use an existing table or append a second load.
+2. Create the empty partitioned table from the generated schema and load the bounded file. For the console alternative use Create table → Upload → newline delimited JSON, edit schema as text and select daily load_day partitioning.
+3. Estimate bytes via dry run or the console validator. Require an estimate within remaining free quota and the 20 MiB ceiling below. BigQuery minimum billing increments can exceed the raw payload. Save the JSON result only after confirming eligibility. Compare all five corridors with the local oracle.
+
+```sh
+bq --location=US mk --dataset transitops_check
+bq --location=US mk --table --time_partitioning_field=load_day --time_partitioning_type=DAY --require_partition_filter=true transitops_check.validation_batch work/sandbox/schema.json
+bq --location=US load --source_format=NEWLINE_DELIMITED_JSON transitops_check.validation_batch work/sandbox/batch.jsonl work/sandbox/schema.json
+bq --location=US query --use_legacy_sql=false --dry_run < work/sandbox/check.sql
+bq --location=US --format=json query --use_legacy_sql=false --maximum_bytes_billed=20971520 < work/sandbox/check.sql > work/sandbox/result.json
+python -m gcp.sandbox --compare work/sandbox/result.json
+```
+
+4. Record estimated and actual bytes, project mode, date and reconciliation. Delete only the table created for this test and then the empty test dataset in the BigQuery console. Never recursively remove a shared dataset. Sandbox tables expire automatically under current service restrictions.
+
+No Terraform, Dataform execution, service accounts, buckets or managed workers are part of this exercise. The older cloud_export.py fixture and sandbox_verify.sql remain a separate simple smoke test.

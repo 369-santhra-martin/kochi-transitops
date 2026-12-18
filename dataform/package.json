@@ -1,6 +1,6 @@
 {
   "devDependencies": {
-    "@dataform/cli": "^3.0.50",
-    "@dataform/core": "^3.0.50"
+    "@dataform/cli": "3.0.50",
+    "@dataform/core": "3.0.50"
   }
 }

@@ -1,0 +1,15 @@
+config {type:"assertion"}
+WITH facts AS (
+  SELECT event_day, route_id, COUNT(*) AS n
+  FROM ${ref("fact_movement")}
+  WHERE event_day BETWEEN DATE '${dataform.projectConfig.vars.fromDate}' AND DATE '${dataform.projectConfig.vars.toDate}'
+  GROUP BY 1, 2
+), totals AS (
+  SELECT event_day, route_id, SUM(events) AS n
+  FROM ${ref("route_health")}
+  WHERE event_day BETWEEN DATE '${dataform.projectConfig.vars.fromDate}' AND DATE '${dataform.projectConfig.vars.toDate}'
+  GROUP BY 1, 2
+)
+SELECT event_day, route_id, facts.n AS silver_events, totals.n AS gold_events
+FROM facts FULL OUTER JOIN totals USING(event_day, route_id)
+WHERE facts.n IS DISTINCT FROM totals.n
