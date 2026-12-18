@@ -4,3 +4,10 @@ __pycache__/
 .env
 .venv/
 raw/
+
+work/
+node_modules/
+dist/
+*.db-*
+.terraform/
+*.tfstate*
