@@ -1,12 +1,14 @@
 """Run with the real ADK runner and an in-memory scripted LLM."""
 
 import asyncio
+
 from google.adk.models.base_llm import BaseLlm
 from google.adk.models.llm_response import LlmResponse
 from google.genai import types
-from agents.provider import run
-from agents.investigation import investigate
+
 from agents.evaluate import cases
+from agents.investigation import investigate
+from agents.provider import run
 
 
 class Scripted(BaseLlm):

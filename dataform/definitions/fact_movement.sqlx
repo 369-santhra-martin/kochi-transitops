@@ -1,0 +1,22 @@
+config {
+  type: "incremental",
+  uniqueKey: ["event_day", "event_id"],
+  bigquery: {
+    partitionBy: "event_day",
+    clusterBy: ["route_id", "vehicle_id"],
+    updatePartitionFilter: "event_day BETWEEN DATE '" + dataform.projectConfig.vars.fromDate + "' AND DATE '" + dataform.projectConfig.vars.toDate + "'"
+  },
+  assertions: {
+    uniqueKey: ["event_day", "event_id"],
+    nonNull: ["event_id", "vehicle_id", "event_time", "route_id", "mode", "delay"],
+    rowConditions: ["passengers BETWEEN 0 AND capacity", "lag_seconds >= 0", "delay >= 0", "lat BETWEEN -90 AND 90", "lon BETWEEN -180 AND 180"]
+  }
+}
+SELECT event_day, event_id, vehicle_id, route_id, mode, capacity, passengers, delay,
+       lat, lon, TIMESTAMP_SECONDS(event_sec) AS event_time,
+       ingest_sec - event_sec AS lag_seconds
+FROM ${ref("bronze")}
+WHERE event_day BETWEEN DATE '${dataform.projectConfig.vars.fromDate}' AND DATE '${dataform.projectConfig.vars.toDate}'
+  AND provenance = 'synthetic' AND lon IS NOT NULL AND lat IS NOT NULL
+  AND event_day = DATE(TIMESTAMP_SECONDS(event_sec))
+QUALIFY ROW_NUMBER() OVER (PARTITION BY event_day, event_id ORDER BY ingest_sec, source_offset) = 1

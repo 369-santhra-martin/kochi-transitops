@@ -1,16 +1,17 @@
 import unittest
+
+from agents.evaluate import evaluate
+from agents.investigation import investigate
 from pipelines.store import (
-    open_store,
-    append,
-    encode,
     advance,
-    state,
+    append,
+    batch,
+    encode,
+    open_store,
     recover,
     repair_positions,
-    batch,
+    state,
 )
-from agents.investigation import investigate
-from agents.evaluate import evaluate
 
 
 class Operations(unittest.TestCase):

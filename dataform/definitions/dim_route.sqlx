@@ -1,0 +1,2 @@
+config {type:"table", assertions:{uniqueKey:["route_id"]}}
+SELECT DISTINCT route_id, mode FROM ${ref("fact_movement")}

@@ -1,0 +1,17 @@
+config {
+  type:"incremental",
+  uniqueKey:["event_day","route_id","window_start"],
+  bigquery:{partitionBy:"event_day",clusterBy:["route_id"]},
+  assertions:{rowConditions:["events > 0","occupancy BETWEEN 0 AND 1"]}
+}
+WITH buckets AS (
+ SELECT event_day, route_id, TIMESTAMP_BUCKET(event_time, INTERVAL 5 MINUTE) AS window_start,
+   COUNT(*) AS events, APPROX_QUANTILES(lag_seconds, 100)[OFFSET(95)] AS p95_lag,
+   SAFE_DIVIDE(SUM(passengers),SUM(capacity)) AS occupancy,
+   COUNTIF(delay > 180) AS delayed
+ FROM ${ref("fact_movement")}
+ WHERE event_day BETWEEN DATE '${dataform.projectConfig.vars.fromDate}' AND DATE '${dataform.projectConfig.vars.toDate}'
+ GROUP BY 1,2,3
+)
+SELECT *, p95_lag - LAG(p95_lag) OVER (PARTITION BY event_day,route_id ORDER BY window_start) AS lag_change
+FROM buckets

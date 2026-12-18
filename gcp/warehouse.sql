@@ -13,3 +13,13 @@ OPTIONS(partition_expiration_days=30, require_partition_filter=TRUE);
 -- FROM transitops.vehicle_events
 -- WHERE DATE(event_time) BETWEEN @start_date AND @end_date
 -- GROUP BY route_id, provenance;
+
+-- Landing contract for the Dataform graph. Derive UTC event_day and source_offset
+-- at load time. Keep original envelopes in the local archive for remediation.
+CREATE TABLE IF NOT EXISTS transitops.bronze (
+  event_day DATE NOT NULL, source_offset INT64 NOT NULL, event_id STRING,
+  vehicle_id STRING, route_id STRING, mode STRING, provenance STRING,
+  event_sec INT64, ingest_sec INT64, passengers INT64, capacity INT64,
+  delay INT64, lat FLOAT64, lon FLOAT64
+) PARTITION BY event_day CLUSTER BY route_id, vehicle_id
+OPTIONS(require_partition_filter=TRUE,partition_expiration_days=30);
