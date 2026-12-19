@@ -1,6 +1,8 @@
-"""Single-process loopback console. Simulation time advances independently of browser requests."""
+"""Single-process transit console. Simulation time advances independently of browser requests."""
 
 import asyncio
+import base64
+import hmac
 import json
 import logging
 import os
@@ -199,7 +201,21 @@ def create_app(path=None):
         if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
             raise ValueError("use an exact preview hostname")
         hosts.append(host)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
+    external_host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+    hosted = "RENDER" in os.environ or external_host is not None
+    credential = None
+    if hosted:
+        if not external_host or not re.fullmatch(
+            r"[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.onrender\.com", external_host
+        ):
+            raise RuntimeError("Expected Render's assigned onrender.com hostname")
+        hosts = [external_host.lower()]
+        password = os.getenv("TRANSIT_DEMO_PASSWORD", "")
+        if not re.fullmatch(r"[!-~]{24,}", password):
+            raise RuntimeError("Generate a strong TRANSIT_DEMO_PASSWORD in Render (24+ characters)")
+        credential = base64.b64encode(("demo:" + password).encode("ascii"))
+        if os.getenv("TRANSIT_MODEL", "offline") != "offline":
+            raise RuntimeError("The Render demo requires offline investigations")
 
     @app.exception_handler(sqlite3.Error)
     async def unavailable(request, exc):
@@ -220,6 +236,20 @@ def create_app(path=None):
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        health = request.method in {"GET", "HEAD"} and request.scope["path"] == "/healthz"
+        if credential is not None and not health:
+            scheme, _, value = request.headers.get("authorization", "").partition(" ")
+            if scheme.lower() != "basic" or not hmac.compare_digest(
+                value.encode("latin-1"), credential
+            ):
+                return JSONResponse(
+                    {"detail": "Sign in to the transit demo"},
+                    status_code=401,
+                    headers={
+                        "WWW-Authenticate": 'Basic realm="Kochi TransitOps"',
+                        "Cache-Control": "no-store",
+                    },
+                )
         if request.method == "POST" and (
             request.headers.get("x-transit") != "console"
             or request.headers.get("content-type") != "application/json"
@@ -248,6 +278,18 @@ def create_app(path=None):
             )
         )
         return response
+
+    # Validate Host before issuing a login challenge or answering health checks.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts, www_redirect=False)
+
+    @app.api_route("/healthz", methods=["GET", "HEAD"])
+    def healthcheck():
+        if app.state.worker and app.state.worker.done():
+            raise HTTPException(503, "Simulation unavailable")
+        with transaction():
+            if not db.execute("SELECT 1 FROM checkpoint LIMIT 1").fetchone():
+                raise HTTPException(503, "Store unavailable")
+        return {"status": "ok"}
 
     @app.get("/api/state")
     def get():
