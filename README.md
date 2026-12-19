@@ -1,71 +1,69 @@
-# Kochi TransitOps — local prototype
+# Kochi TransitOps
 
-Goal: GCP data engineering with AI-assisted incident diagnosis. Current implementation is a free, offline SQLite/Python prototype, NOT a live transit service or completed GCP deployment.
+Midnight Lagoon is a local command centre for 36 simulated vehicles on five illustrative corridors. Explore metro, water and bus movements, investigate pipeline incidents and replay quarantined GPS messages. All times in the UI are simulated IST. This personal prototype has no connection to an official service.
 
-## Run (Python 3.10+)
+![Midnight Lagoon console](docs/overview.png)
+
+[Phone](docs/mobile.png) · [Pipeline](docs/pipeline.png) · [Investigation](docs/investigation.png) · [Verification and limitations](DEVELOPMENT_STATUS.md) · [Framework guide](docs/runners.md)
+
+## Run in the cloud workspace
+
+Python 3.12 and Node 24 are the tested versions. From the repository root, a fresh environment needs the following one-time setup. Package downloads need network access. The built application, fonts, map, data and rules then work offline.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+(cd frontend && npm ci && npm run build)
+python -m uvicorn backend.api:app --host 127.0.0.1 --port 8765 --no-access-log
 ```
-python -m unittest discover -v
-python pipeline.py demo
-python pipeline.py report
-python app.py
-```
-Browse http://127.0.0.1:8001. The browser demo regenerates a four-event synthetic schedule. CLI uses a persistent transit.db. Scenarios are intentionally scripted, not a held-out benchmark. The deterministic baseline is not AI.
 
-## Public feed import
-```
-python pipeline.py download historical raw_kochi.zip
-python pipeline.py ingest raw_kochi.zip --source https://jungle-bus.github.io/KochiTransport/ --mode historical_schedule
-python pipeline.py replay FEED_HASH --scenario duplicates
-```
-Download was blocked in the build environment; use an accessible network or manually obtain the ZIP. Historical KochiTransport data is ODbL: Jungle Bus © OpenStreetMap contributors (https://jungle-bus.github.io/KochiTransport/). Do not imply historical schedules represent current service. Official Metro source: https://corporate.kochimetro.org/open-data ; live endpoint remains unverified. `download metro` targets the older static ZIP documented by Transitland. Verify licence and dates before use. The importer checks core IDs/coordinates and references; it does not implement full GTFS validation, service calendars, frequency trips or GTFS-RT protobuf. Replay creates simulated events from timetables, not historical observed GPS.
+Open http://127.0.0.1:8765 in the same workspace. Use one server process and one worker. The API serves the production bundle. TRANSIT_DB defaults to lagoon.db. Use a separate new path for a fresh simulation or :memory: for an ephemeral run. The server seeds 116 ticks once and resumes a persistent cursor on restart.
 
-## AI and cloud
-`gemini.generate(task,evidence)` is an optional Gemini Developer API adapter; set GEMINI_API_KEY and GEMINI_MODEL only if desired. It is not called by the app; mock tests only, no live API validation. Never commit credentials. `gcp/warehouse.sql` is a proposed partitioned warehouse schema, unexecuted. No billing resources created. CI configuration is provided but not run on GitHub.
+For a container, build with `docker build -t kochi-local:dev .` and run with `docker run --rm -p 127.0.0.1:8765:8080 -v kochi-data:/data kochi-local:dev`. With a managed TLS proxy, add `--secret id=ca,src=/etc/ssl/certs/ca-certificates.crt` to the build to mount the trusted CA bundle only during package installation. The image runs offline as UID 10001. It excludes model SDKs, keys, development data and cloud tools.
 
-Next: real GTFS audit; real feed if available; Beam streaming + Pub/Sub; Spark backfills; Airflow; BigQuery cloud integration; Gemini/ADK evidence tools; independently authored incident evaluation; monitoring and cost benchmarks. Do not claim these as implemented.
+## Walkthrough
 
-## v0.3 — evidence-based investigation
+1. Select a mode on the map to toggle it. Inspect a vehicle's simulated coordinates, next arrival and occupancy. Zoom before dragging. The cards and incident feed always cover the entire network.
+2. In Settings choose Telemetry lag. Let one tick pass, then pause. Open an incident and ask about evidence, recurrence or next steps. Expand the trace to inspect the actual tool inputs. Acknowledge a reviewed incident in Incidents. It closes when the condition clears.
+3. Choose Missing GPS, resume until a record fails validation, then open Data quality. Pause and review the repair. Approval reconstructs missing longitude from the seed, writes an audit row and promotes the corrected record once. Bronze counts and historical observations retain original failures.
+4. Compare the last hour in Analytics. The latest five-minute bucket can be incomplete. On-time means a delay at or below 180 seconds. Delay incidents require over 300 seconds, crowding over 92% occupancy and freshness over 120 seconds of ingest lag.
 
-Run `python investigator.py --demo --db demo.db` to create and investigate five simulated scenarios. Run `python investigator.py --db demo.db --run-id RUN_ID` to investigate an existing run. The investigator reads stored metrics and route aggregates, not the expected scenario label. It preserves simultaneous findings and refuses unknown runs. This is a rule-based baseline, not verified causal inference or an ADK agent.
+## Integrated pipeline
 
-`python event_ingest.py sample_events.ndjson --run-id sample --db demo.db` exercises a separate local NDJSON consumer. It validates fields, quarantines invalid records, deduplicates event IDs and detects out-of-order arrivals within a single invocation. The late-arrival counter is not a persisted watermark or Apache Beam streaming implementation. Use unique run IDs for independent input batches; reject line numbers are scoped to a run. `--ai` on investigator.py optionally requests a Gemini explanation using GEMINI_API_KEY and GEMINI_MODEL. Live calls are not tested; do not enable unless your account's free usage has been checked.
+[Architecture and recovery diagrams](docs/architecture.md) · [Integrated dashboard](docs/integrated.png) · [Mobile investigation](docs/mobile-investigation.png)
 
-`python app.py` displays the investigation evidence for synthetic scenarios. Actual datasets and GCP services are not verified. Historical source: https://jungle-bus.github.io/KochiTransport/KochiTransport.zip (historical schedules, not live GPS); KMRL portal: https://corporate.kochimetro.org/open-data. Preserve upstream attribution and terms before redistributing data.
+Follow the [integrated run instructions](docs/runners.md#integrated-console) to process synthetic messages through the local Pub/Sub emulator, Beam and Spark. Check Pipelines for reconciliation and the source of each route window. An idle worker leaves the latest committed batch available for inspection. Settings queue changes for continuous playback.
 
-## v0.4 — Synthetic benchmark and runner prototypes
+### Reading the route table
 
-No cloud account required. Python 3.12+ (standard library) for core local paths.
+Service delay compares operation with the schedule. Telemetry lag measures delivery time. Load uses total passengers divided by total observed capacity. Select a vehicle to highlight its route or filter Analytics by corridor. Expand an investigation to compare support, counterevidence and confidence.
+
+A rejected refresh keeps the previous valid results. If stored analytics fail verification, the console hides the suspect Spark fields and displays a [quality warning](docs/quality-alert.png). See the [validation contract](docs/architecture.md#quality-contract-for-route-windows) and [recovery steps](docs/runners.md#recovering-a-rejected-spark-refresh).
+
+## Architecture
+
+- **frontend/src** contains the React and TypeScript views, inline SVG charts and custom schematic map. No map API, CDN or real GPS is involved.
+- **backend/api.py** runs the simulator by default and reads external batches in integrated mode. GET /api/state returns the last 120 observations, 60 recent windows and up to 60 incidents. POST /api/control changes future ticks. POST /api/investigate saves a report for retrieval from Investigation history. POST /api/approve records acknowledgement or performs a checkpoint-bound repair. JSON requests require the X-Transit header set to console. The host allowlist and same-origin controls are for an isolated workspace. There is no multi-user authentication.
+- **pipelines** separates seeded telemetry from storage and replay. A SQLite transaction covers the offset, Bronze envelope, deduplicated Silver movement fact, Gold route window and incident timeline. The shared dimensions are dim_route and dim_vehicle. Latency is measured from synthetic ingest and event timestamps. Wall-clock processing time is a different metric.
+- **agents** ranks applicable runbooks by token overlap, retrieves preceding incidents and operational evidence, and renders reviewed hypotheses. The local assistant handles bounded intents and follows the selected incident. The optional seven-stage ADK workflow calls tools and selects a priority from allowed findings. Model prose never triggers writes. See the [runner guide](docs/runners.md) for the evaluation boundary.
+- **dags**, **dataform** and **gcp** contain the daily backfill, warehouse graph and private infrastructure templates. Airflow can refresh Spark results in the same SQLite store used by the console.
+
+## Tests
 
 ```sh
 python -m unittest discover -v
-python synthetic.py --benchmark --events 10000
-python synthetic.py --scenario combined --events 10000 --output events.ndjson
-python demo_ui.py # http://127.0.0.1:8001 (stop app.py first if running)
+python workflow.py
+python -m agents.evaluate
+python -m agents.challenge --seed 718197
+python -m tests.holdout
+python -m tests.performance
+python -m pip install playwright
+# Only if Chromium is unavailable in the workspace
+python -m playwright install chromium
+python -m tests.browser
 ```
 
-All routes, GPS coordinates, vehicle IDs and events are fictional. The three mode names are inspired by Kochi. The detector consumes actual generated NDJSON, while the simulated heartbeat is supplied by the scenario. Benchmark ground truth is authored by this project, not independent. The SQLite consumer does not validate coordinates or maintain production watermarks. See `synthetic_benchmark.json` for results; wall-clock throughput varies by machine.
+The browser suite uses an isolated in-memory server on port 8766. Add --capture to refresh the screenshots. The GitHub workflow runs offline application checks, compiles Dataform and exercises Chromium. It has read-only repository permissions and no deployment step.
 
-Optional framework drafts (dependencies unavailable in the build environment, not runtime tested):
-
-```sh
-python -m pip install apache-beam
-python beam_pipeline.py --input events.ndjson --output beam-out --runner DirectRunner
-python -m pip install pyspark
-python spark_batch.py events.ndjson spark-out
-```
-
-Beam runs bounded replay with five-minute event-time windows and deduplication within each window; it is not a live Pub/Sub pipeline. Spark computes batch per-route metrics and writes Parquet. Neither is benchmarked. GCP SQL remains a draft. Gemini is optional; no live LLM call was performed. Existing v0.3 UI remains available as `app.py`. No cloud provisioning is performed.
-
-## v0.5 — tool-based investigation and deployment preparation
-
-- `python adk_agent.py` runs read-only tools offline and emits a JSON trace; it is not an LLM. `python workflow.py` runs a reproducible quality gate. `python -m unittest discover -v` runs regression tests.
-- Optional Google ADK: install `requirements-agent.txt` in a separate virtual environment, configure `GOOGLE_API_KEY` and `GEMINI_MODEL` for an eligible Developer API model, then run `python adk_agent.py --live`. No credentials are bundled. Live output remains unverified; do not run against a paid account without reviewing costs.
-- Optional Airflow 3: install with official version-specific constraints in a separate environment. Put this repository on PYTHONPATH and configure Airflow's DAG folder to `dags/`. Manually trigger the quality DAG. The Python tasks are tested locally; actual Airflow runtime is not.
-- Dockerfile packages the offline browser UI, not the live agent. `docker build -t portfolio-demo .` then `docker run --rm -p 8080:8080 portfolio-demo`. Terraform in `gcp/cloud_run.tf` is an optional private Cloud Run service template; supply a prebuilt image, project, region and existing least-privilege service account. No public IAM grant; scale to zero and max one instance are not cost caps. Review `terraform plan` and billing before applying; destroy after testing. No cloud resources have been provisioned.
-- Framework integrations and container/Terraform deployment are not runtime-verified in this environment. Synthetic data only; prior local benchmark results are not independent model quality metrics.
-
-## v0.6 — Local validation and external integration handoff
-
-`python stream_engine.py --events 10000` runs transactional offset checkpoints, replay, dedupe and event-time windows in SQLite. `python grounded_report.py` renders only known findings and reviewed runbook text. Optional `--live` requests model selection, rejects unsupported outputs. Not a distributed streaming benchmark or proven root cause.
-
-Run `python demo_ui.py` for the updated offline interface, `python -m unittest discover -v` for regression tests and `python cloud_export.py` for the BigQuery sandbox input. See `gcp/SANDBOX.md` for no-billing smoke-test instructions. Framework runtimes and cloud authentication remain unverified; no resources provisioned. See `validation.txt` for actual test logs.
+The [archived v0.6 notes](docs/v0.6.md) preserve the earlier CLI, feed attribution, synthetic benchmarks and demo entry points. Their descriptions of dependency availability, Docker and roadmap status are historical.

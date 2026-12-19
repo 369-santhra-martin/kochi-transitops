@@ -1,0 +1,21 @@
+config {type:"assertion"}
+WITH facts AS (
+  SELECT event_day, route_id, TIMESTAMP_BUCKET(event_time, INTERVAL 5 MINUTE) AS window_start,
+    COUNT(*) AS n, AVG(lag_seconds) AS mean_lag, AVG(delay) AS mean_delay,
+    SAFE_DIVIDE(SUM(passengers), SUM(capacity)) AS occupancy,
+    ARRAY_AGG(delay ORDER BY delay)[OFFSET(DIV(COUNT(*) * 95 + 99, 100) - 1)] AS p95_delay
+  FROM ${ref("fact_movement")}
+  WHERE event_day BETWEEN DATE '${dataform.projectConfig.vars.fromDate}' AND DATE '${dataform.projectConfig.vars.toDate}'
+  GROUP BY 1, 2, 3
+), totals AS (
+  SELECT *
+  FROM ${ref("route_health")}
+  WHERE event_day BETWEEN DATE '${dataform.projectConfig.vars.fromDate}' AND DATE '${dataform.projectConfig.vars.toDate}'
+)
+SELECT event_day, route_id, window_start, facts.n AS silver_events, totals.events AS gold_events
+FROM facts FULL OUTER JOIN totals USING(event_day, route_id, window_start)
+WHERE facts.n IS DISTINCT FROM totals.events
+   OR ABS(facts.mean_lag - totals.mean_lag) > 1e-9
+   OR ABS(facts.mean_delay - totals.mean_delay) > 1e-9
+   OR ABS(facts.occupancy - totals.occupancy) > 1e-12
+   OR facts.p95_delay IS DISTINCT FROM totals.p95_delay

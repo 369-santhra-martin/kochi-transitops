@@ -1,0 +1,4 @@
+config {type:"table", assertions:{uniqueKey:["vehicle_id"]}}
+SELECT vehicle_id, mode, capacity
+FROM ${ref("fact_movement")}
+QUALIFY ROW_NUMBER() OVER(PARTITION BY vehicle_id ORDER BY event_time DESC, event_id) = 1

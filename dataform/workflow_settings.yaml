@@ -1,0 +1,7 @@
+defaultProject: kochi-local
+defaultLocation: US
+defaultDataset: transitops
+defaultAssertionDataset: transitops_assertions
+vars:
+  fromDate: "2026-03-18"
+  toDate: "2026-03-18"
