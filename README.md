@@ -2,9 +2,19 @@
 
 Midnight Lagoon is a local command centre for 36 simulated vehicles on five illustrative corridors. Explore metro, water and bus movements, investigate pipeline incidents and replay quarantined GPS messages. All times in the UI are simulated IST. This personal prototype has no connection to an official service.
 
-![Midnight Lagoon console](docs/overview.png)
+## Dashboard previews
 
-[Phone](docs/mobile.png) · [Pipeline](docs/pipeline.png) · [Investigation](docs/investigation.png) · [Verification and limitations](DEVELOPMENT_STATUS.md) · [Framework guide](docs/runners.md)
+**Operations command centre** — simulated vehicle movements, network KPIs and incident monitoring.
+
+[![Midnight Lagoon operations console](docs/overview.png)](docs/overview.png)
+
+| Pipeline health | Investigation assistant |
+| --- | --- |
+| [![Pipeline health dashboard showing processing stages, reconciliation and ingestion lag](docs/pipeline.png)](docs/pipeline.png) | [![Evidence-backed incident investigation assistant](docs/investigation.png)](docs/investigation.png) |
+
+*Click any screenshot to view it at full resolution. All data shown is synthetic.*
+
+[Mobile layout](docs/mobile.png) · [Integrated dashboard](docs/integrated.png) · [Verification and limitations](DEVELOPMENT_STATUS.md) · [Framework guide](docs/runners.md)
 
 ## Run in the cloud workspace
 
